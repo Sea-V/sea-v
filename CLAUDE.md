@@ -154,7 +154,7 @@ thing most easily broken by an agent that starts editing without looking.
 10px out of line.
 
 ## Current state (2026-09-26)
-- HEAD = **v648**. Jack pushes every commit himself from
+- HEAD = **v649**. Jack pushes every commit himself from
   Cursor — this sandbox cannot push (403), and committing from it leaves stale
   `.git/*.lock` files it has no permission to delete. **Write files here;
   commit in Cursor.**
@@ -1670,6 +1670,9 @@ A two-reviewer deep review of the dashboard (2026-11-06). Fixed here:
 **Public profile panel, same version (Jack's picture):** two columns when open, colours + layout | link name + link, one column at <=760px. Colour swatches are little rectangles.
 **Checklist removed, same version.** Jack: remove it and "really think about it" later. "Your first yacht" and its code are gone from the dashboard and guide; last in git at v622. `profile.crew101` stays, empty on all 15 rows (checked), and test-supabase still probes it; privacy policy and record no longer list it. To rebuild it, start from what it should be for, not the old code.
 **Jack said "do what you think is best" on the rest:** the title tick is deleted. Left as they are: the vessel photo crop, and Senses' builder (Lürssen, Wikidata). COLREGs stays a link under Regulations.
+
+### Shipped 2026-12-04 (v649) — consent link restyled
+Jack: the "How this works" link under the document / CV upload consent tick was a bare `<a>` (browser visited purple). Now `a.du-consent-link` (doc-drop.css, tokens `--du-consent-link-*`): "How we handle your file", accent colour, soft underline, small arrow icon, opens privacy.html#document-reading in a NEW tab so the chosen file and ticks survive. Same markup in js/cv-upload.js and js/seav-doc-drop.js (the only two). Other links on those pages already had classes. Checked on a harness in Dark.
 
 ### Shipped 2026-12-04 (v648) — the rest of the audit (Jack: "lets get it all done then we can look at advertising")
 Legal / GDPR items are Jack's own. Everything below is code.

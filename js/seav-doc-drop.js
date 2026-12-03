@@ -437,7 +437,7 @@
           <input type="file" id="ddFile" accept=".pdf,.docx,.png,.jpg,.jpeg,.webp,.heic,.heif,application/pdf,image/*">
           <small class="cvu-note">One file at a time. PDF, Word or a photo, up to 10 MB.</small>
         </div>
-        <label class="du-consent"><input type="checkbox" data-dd-agree${agreed ? " checked" : ""}><small>I agree to this file being read by Claude, Anthropic's AI, including any health details it shows. <a href="privacy.html#document-reading">How this works</a></small></label>
+        <label class="du-consent"><input type="checkbox" data-dd-agree${agreed ? " checked" : ""}><small>I agree to this file being read by Claude, Anthropic's AI, including any health details it shows. <a class="du-consent-link" href="privacy.html#document-reading" target="_blank" rel="noopener" aria-label="How we handle your file (opens in a new tab)">How we handle your file<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></small></label>
         <div class="cvu-points">
           <div><strong>You stay in charge</strong><small class="cvu-note">Nothing is added until you check it and press Save.</small></div>
           <div><strong>What happens to the file</strong><small class="cvu-note">Claude reads it once. Anthropic doesn't train on it and deletes it within 30 days. We keep it only if you add it to a record, in your private storage.</small></div>

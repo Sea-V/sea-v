@@ -386,6 +386,8 @@
   --du-picture-width: 210px;
   --du-picture-max: 300px;
   --du-body-indent: 14px;
+  --du-consent-link-gap: 4px;
+  --du-consent-link-icon: 11px;
   --du-tile-phone: 72px;
   /* Upload my CV */
   --cvu-gutter: 20px;

@@ -54,3 +54,29 @@ html body.app-page .du-consent small { color: var(--seav-meta-desc-color); font-
 /* .btn-ghost2 sets a display, which would beat the hidden attribute: the button stays
    out of sight for everyone but admins. */
 a.btn-ghost2[hidden] { display: none !important; }
+
+/* Consent line (Jack, 2026-12-04): the "how we handle your file" link was a
+   bare <a> and showed the browser's visited purple. It now reads as a SEA-V
+   link and opens in a new tab, so the chosen file and ticks are not lost. */
+.du-consent input { accent-color: var(--seav-accent-text); }
+html body.app-page .du-consent a.du-consent-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--du-consent-link-gap);
+  margin-left: 2px;
+  color: var(--seav-accent-text);
+  font-weight: var(--font-weight-title);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  white-space: nowrap;
+}
+html body.app-page .du-consent a.du-consent-link:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+.du-consent-link svg {
+  flex: 0 0 auto;
+  width: var(--du-consent-link-icon);
+  height: var(--du-consent-link-icon);
+}
