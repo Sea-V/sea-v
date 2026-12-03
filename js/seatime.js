@@ -502,6 +502,19 @@
     });
   }
 
+  // v647: "I'm still onboard" hides the sign-off date and saves none.
+  function isStillOnboard() {
+    return !!document.getElementById("st_current")?.checked;
+  }
+
+  function setStillOnboard(on) {
+    const box = document.getElementById("st_current");
+    if (box) box.checked = !!on;
+    const wrap = document.getElementById("st_left_wrap");
+    if (wrap) wrap.hidden = !!on;
+    if (on) Seav.clearDateTriplet("st_date_left");
+  }
+
   function fillSeatimeForm(entry) {
     populateSeattimeVesselOptions();
 
@@ -516,6 +529,7 @@
     fillPositionSelect(entry.capacityServed || "");
     Seav.fillDateTriplet("st_date_joined", entry.dateJoined || "");
     Seav.fillDateTriplet("st_date_left", entry.dateLeft || "");
+    setStillOnboard(!!entry.id && !entry.dateLeft);
 
     const locationJoinedEl = document.getElementById("st_location_joined");
     const locationLeftEl = document.getElementById("st_location_left");
@@ -580,6 +594,7 @@
     document.getElementById("st_edit_index").value = "";
     Seav.clearDateTriplet("st_date_joined");
     Seav.clearDateTriplet("st_date_left");
+    setStillOnboard(false);
     document.getElementById("st_actual_sea").value = "";
     document.getElementById("st_standby").value = "";
     document.getElementById("st_yard").value = "";
@@ -624,7 +639,8 @@
       imoOfficialNumber: document.getElementById("st_imo")?.value.trim() || "",
       capacityServed: document.getElementById("st_role")?.value.trim() || "",
       dateJoined: Seav.readDateTriplet("st_date_joined"),
-      dateLeft: Seav.readDateTriplet("st_date_left"),
+      dateLeft: isStillOnboard() ? "" : Seav.readDateTriplet("st_date_left"),
+      stillOnboard: isStillOnboard(),
       locationJoined: document.getElementById("st_location_joined")?.value.trim() || "",
       locationLeft: document.getElementById("st_location_left")?.value.trim() || "",
       actualSeaServiceDays: toNumber(document.getElementById("st_actual_sea")?.value),
@@ -739,6 +755,7 @@
       });
     }
     document.getElementById("st_role")?.addEventListener("change", syncEngineBlock);
+    document.getElementById("st_current")?.addEventListener("change", (e) => setStillOnboard(e.target.checked));
 
     if (seatimeForm) {
       seatimeForm.addEventListener("submit", async (e) => {
@@ -750,17 +767,25 @@
           !formData.vesselId ||
           !formData.capacityServed ||
           !formData.dateJoined ||
-          !formData.dateLeft
+          (!formData.dateLeft && !formData.stillOnboard)
         ) {
           Seav.notify(
             "error",
             "Add the details",
-            "Add the vessel, your position, and the dates you joined and left."
+            "Add the vessel, your position, and the dates you joined and left (or tick \"I'm still onboard\")."
           );
           return;
         }
 
-        if (new Date(formData.dateLeft) < new Date(formData.dateJoined)) {
+        const todayIso = new Date().toISOString().slice(0, 10);
+        if (formData.stillOnboard && formData.dateJoined > todayIso) {
+          Seav.notify("error", "Check the dates", "You can't be onboard now from a date that hasn't come yet.");
+          return;
+        }
+        // An open entry counts up to today in every check below.
+        const effectiveLeft = formData.dateLeft || todayIso;
+
+        if (new Date(effectiveLeft) < new Date(formData.dateJoined)) {
           Seav.notify(
             "error",
             "Check the dates",
@@ -783,7 +808,7 @@
         }
 
         const signedOn =
-          Math.round((new Date(formData.dateLeft) - new Date(formData.dateJoined)) / 86400000) + 1;
+          Math.round((new Date(effectiveLeft) - new Date(formData.dateJoined)) / 86400000) + 1;
         const loggedDays =
           formData.actualSeaServiceDays + formData.standbyServiceDays + formData.yardServiceDays;
         if (signedOn > 0 && formData.ownerGuestDays != null && formData.ownerGuestDays > signedOn) {
@@ -810,12 +835,11 @@
         // day buckets (sea / standby / yard) of both would count twice.
         // The onboard totals already count each day once
         // (SeavData.uniqueSignedOnDays); this stops the overlap at source.
-        const todayIso = new Date().toISOString().slice(0, 10);
         const clash = getSeatimes().find((item) => {
           if (item.id === formData.id || !item.dateJoined) return false;
           const start = item.dateJoined > formData.dateJoined ? item.dateJoined : formData.dateJoined;
           const itemLeft = item.dateLeft || todayIso;
-          const end = itemLeft < formData.dateLeft ? itemLeft : formData.dateLeft;
+          const end = itemLeft < effectiveLeft ? itemLeft : effectiveLeft;
           return start < end;
         });
         if (clash) {

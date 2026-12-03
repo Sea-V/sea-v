@@ -154,7 +154,7 @@ thing most easily broken by an agent that starts editing without looking.
 10px out of line.
 
 ## Current state (2026-09-26)
-- HEAD = **v646**. Jack pushes every commit himself from
+- HEAD = **v647**. Jack pushes every commit himself from
   Cursor — this sandbox cannot push (403), and committing from it leaves stale
   `.git/*.lock` files it has no permission to delete. **Write files here;
   commit in Cursor.**
@@ -1670,6 +1670,20 @@ A two-reviewer deep review of the dashboard (2026-11-06). Fixed here:
 **Public profile panel, same version (Jack's picture):** two columns when open, colours + layout | link name + link, one column at <=760px. Colour swatches are little rectangles.
 **Checklist removed, same version.** Jack: remove it and "really think about it" later. "Your first yacht" and its code are gone from the dashboard and guide; last in git at v622. `profile.crew101` stays, empty on all 15 rows (checked), and test-supabase still probes it; privacy policy and record no longer list it. To rebuild it, start from what it should be for, not the old code.
 **Jack said "do what you think is best" on the rest:** the title tick is deleted. Left as they are: the vessel photo crop, and Senses' builder (Lürssen, Wikidata). COLREGs stays a link under Regulations.
+
+### Shipped 2026-12-04 (v647) — the audit's "Now" list
+From the full site audit (artifact "SEA-V Site Audit", 2026-12-04). Jack: "Start the Now list".
+- **Front page:** index.html now says what SEA-V is beside the login form (`.home-layout`, `.home-pitch`, tokens `--home-*`; body class `home-page` because signup.html also carries `.index-page`). Real `<h1>`, `<main>`, Open Graph tags. Phones: pitch then login; the four points hide at <=520px.
+- **Confirm email keeps the session** (confirm-account.js): after the explicit "Confirm my account" click the visitor goes straight to dashboard.html (guide opens). Reverses the old sign-out-after-confirm; the explicit click is still what stops email scanners confirming.
+- **Resend confirmation** on the login page (`#btnLoginResend`) when login fails with "email not confirmed".
+- **Sea Time "I'm still onboard"** (`#st_current`): no end date saved (`date_left` is a text column, "" already meant Present); checks treat an open entry as ending today. No schema change. Testimonial requests still need an end date.
+- **+ Add** (core.js `TOPBAR_ADD_ITEMS`): 11 record types, each `<page>?add=1`; on the page you're on it just opens that page's header Add button (`a.btn-blue[data-open]`, `#hiOpenModal`, or scrolls to `#navForm`). The dashboard still opens its 4 lifted forms in place (`data-add-key`).
+- **Vessel delete** lists how many linked records lose their vessel.
+- Fixes: "CV and public profile → Open" link (`#ppShare`), raw errors through `formatActionError` (auth.js, guide), **Download CV hidden** on the public profile until crew can publish a CV (`.pp-hero-cv[hidden]` guarded).
+- **Speed / a11y:** vercel.json caches `?v=` js/css/styles.css for a year (`immutable`, rules AFTER the hourly ones — later rules win); touch screens get 16px fields (`--font-input-touch`, focus.css) so iOS doesn't zoom; login + signup inputs have aria-labels and `autocomplete="current-password"`; new **404.html** (absolute paths, noindex, in PUBLIC_PAGES of patch-html-scripts).
+- **Example profiles** (Jack: "Label as examples"): public-profile.js `EXAMPLE_PROFILE_USERNAMES` = daniel-whitfield (demo email domain) and alex-tester (admin test account, public) get an "Example profile" note under the hero chips and a noindex meta. Add a username there if another demo profile goes public. Checked locally with live anon data: shows on daniel-whitfield, absent on jack-sorrell.
+- Not done from the Now list: one bundled CSS file and deferring scripts (need careful testing).
+Checked: lint, test-site, front page at 1280 and 375 (no sideways scroll, 16px fields), signup unchanged. **Not tried signed in:** + Add on each page, Still onboard save, the confirm flow with a real email.
 
 ### Shipped 2026-11-13 (v646) — Log out is an outlined button
 Jack asked for a big red "stop sign" Log out, then chose the outlined version after my note that red means "destroys something" (Delete my account) and logging out loses nothing. Account menu (core.js `renderAccountMenu`, option `exit`): `.topbar-account-item.is-exit` = full-width, centred, 1px ink border at `--seav-logout-border-alpha` (.32, hover .6), 4px corners, bare exit icon, white text in Dark / navy in Light. The old red `is-danger` styles stay in topbar.css for any future use. Checked on the dashboard harness in Dark, Light and at 390px (inside the screen, no sideways scroll).

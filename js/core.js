@@ -390,13 +390,7 @@ const app = {
               >+<small class="topbar-add-label"> Add</small></button>
               <div class="topbar-add-menu" id="topbarAddPanel" hidden>
                 <small class="topbar-add-head">What do you want to add?</small>
-                <a class="topbar-add-item" href="dashboard.html?add=vessel">A vessel</a>
-                <a class="topbar-add-item" href="dashboard.html?add=seatime">Time on a vessel</a>
-                <a class="topbar-add-item" href="dashboard.html?add=certificate">A certificate</a>
-                <a class="topbar-add-item" href="navigation.html">A passage</a>
-                <a class="topbar-add-item" href="references.html">A reference</a>
-                <a class="topbar-add-item" href="dashboard.html?add=onboard">Onboard experience</a>
-                <a class="topbar-add-item" href="cv-upload.html">From my CV</a>
+                ${renderTopbarAddItems()}
               </div>
             </div>
 
@@ -781,6 +775,7 @@ function renderAccountMenu() {
         wireTopbarProfile();
         wireTopbarSearch();
         wireTopbarMenus();
+        wireTopbarAdd();
         wireThemeSwitch();
       }
     }
@@ -1180,6 +1175,82 @@ function renderAccountMenu() {
      Esc, a click outside, or choosing a link. The bars turn into a cross
      while the section menu is open. aria-expanded/aria-label follow the
      state for screen readers. */
+  // + Add (v647). Each item opens the form on the record's OWN page
+  // (<page>?add=1), and on the page you are already on it just opens the
+  // form, so you stay where you were. The dashboard keeps its lifted forms
+  // for the four it has (data-add-key, js/dashboard.js).
+  const TOPBAR_ADD_ITEMS = [
+    { label: "A vessel", page: "vessels.html", key: "vessel" },
+    { label: "Time on a vessel", page: "seatime.html", key: "seatime" },
+    { label: "A passage", page: "navigation.html" },
+    { label: "A certificate", page: "certificates.html", key: "certificate" },
+    { label: "A specialist qualification", page: "specialist-qualifications.html" },
+    { label: "A tender", page: "tenders.html" },
+    { label: "Onboard experience", page: "onboard-experience.html", key: "onboard" },
+    { label: "A job ashore", page: "land-experience.html" },
+    { label: "A reference", page: "references.html" },
+    { label: "An interest", page: "hobbies-interests.html" },
+    { label: "A payslip", page: "payslips.html" }
+  ];
+
+  function renderTopbarAddItems() {
+    return TOPBAR_ADD_ITEMS.map((item) =>
+      `<a class="topbar-add-item" href="${item.page}?add=1" data-add-page="${item.page}"${item.key ? ` data-add-key="${item.key}"` : ""}>${escapeHtml(item.label)}</a>`
+    ).join("") + `<a class="topbar-add-item topbar-add-item--cv" href="cv-upload.html">From my CV</a>`;
+  }
+
+  function currentPageFile() {
+    return (window.location.pathname.split("/").pop() || "").toLowerCase();
+  }
+
+  // Opens this page's own add form: its header "Add ..." button, or the
+  // navigation page's inline form.
+  function openThisPageAddForm() {
+    const run = () => {
+      const button =
+        document.querySelector(".dash-content [class$='-shell-head'] a.btn-blue[data-open]") ||
+        document.querySelector(".dash-content a.btn-blue[data-open]") ||
+        document.getElementById("hiOpenModal");
+      if (button) {
+        button.click();
+        return;
+      }
+      const navForm = document.getElementById("navForm");
+      if (navForm) {
+        navForm.scrollIntoView({ behavior: "smooth", block: "start" });
+        navForm.querySelector("input, select, textarea")?.focus({ preventScroll: true });
+      }
+    };
+    // Forms fill their pickers (vessels, positions) from the loaded records.
+    if (window.SeavState?.ready) run();
+    else {
+      let done = false;
+      const once = () => { if (!done) { done = true; run(); } };
+      document.addEventListener("seav:state-ready", once, { once: true });
+      window.setTimeout(once, 4000);
+    }
+  }
+
+  function wireTopbarAdd() {
+    const panel = document.getElementById("topbarAddPanel");
+    if (panel) {
+      panel.addEventListener("click", (event) => {
+        const link = event.target.closest("a[data-add-page]");
+        if (!link || link.dataset.addPage !== currentPageFile()) return;
+        if (event.defaultPrevented) return; // the dashboard handled it
+        event.preventDefault();
+        openThisPageAddForm();
+      });
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("add") === "1") {
+      params.delete("add");
+      const query = params.toString();
+      window.history.replaceState({}, "", window.location.pathname + (query ? `?${query}` : "") + window.location.hash);
+      openThisPageAddForm();
+    }
+  }
+
   function wireTopbarMenus() {
     const pairs = [
       {

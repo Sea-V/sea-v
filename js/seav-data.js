@@ -1551,7 +1551,7 @@ function getTenderProficiencyDisplay(level) {
         label: "CV and public profile",
         done: !!profile.publicEnabled,
         detail: profile.publicEnabled ? "Live: send the link with your CV" : "Switch it on, then send the link",
-        href: "dashboard.html#ppShare",
+        href: "#ppShare",
         linkLabel: "Open"
       }
     ];

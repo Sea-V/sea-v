@@ -5,10 +5,11 @@
 // .ConfirmationURL. Nothing is confirmed just by opening this page or this
 // link — verification only happens when the visitor explicitly clicks
 // "Confirm my account," which calls supabase.auth.verifyOtp(). That call
-// always establishes a live session on success (inherent to the Supabase
-// API — can't be avoided), so we immediately sign back out afterwards and
-// send the visitor to the login page instead of leaving them silently
-// logged in from having opened an email link.
+// establishes a live session on success. Since v647 that session is KEPT
+// and the visitor goes straight to the dashboard (where the New here? guide
+// opens): signing them out made them log in again seconds after proving the
+// inbox was theirs, and people gave up there. The explicit click above is
+// what stops an email scanner confirming the account by opening the link.
 (function () {
   "use strict";
 
@@ -85,21 +86,21 @@
         });
         if (error) throw error;
 
-        // Don't leave the visitor auto-logged-in from opening an email link —
-        // they land back on the login page and log in with their own
-        // credentials on purpose.
-        await client.auth.signOut();
+        // Keep the session the click just created (v647) and go straight in.
+        // If, unusually, no session came back, fall back to the login page.
+        const { data: sessionData } = await client.auth.getSession();
+        const target = sessionData?.session ? "dashboard.html" : "index.html?confirmed=1";
 
         show("caSuccess");
         window.setTimeout(() => {
-          window.location.href = "index.html?confirmed=1";
+          window.location.href = target;
         }, 900);
       } catch (err) {
         console.error("[SEA-V] Account confirmation failed:", err);
         const reason = String(err?.message || "").toLowerCase();
         const message =
           reason.includes("expired") || reason.includes("invalid") || reason.includes("used")
-            ? "This link has expired or was already used. Try logging in — if that doesn't work, sign up again to get a fresh confirmation email."
+            ? "This link has expired or was already used. Try logging in. If your email still isn't confirmed, the login page can send you a new link."
             : "Something went wrong confirming your account. Try again, or request a new confirmation email from the sign up page.";
         setErrorText(message);
         confirmBtn.disabled = false;

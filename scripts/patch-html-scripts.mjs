@@ -7,7 +7,7 @@ import { fileURLToPath } from "url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Keep in sync with SeavConfig.ASSET_VERSION in js/seav-config.js */
-const ASSET_VERSION = 646;
+const ASSET_VERSION = 647;
 
 function bumpAssetVersions(html) {
   // "\/?" before styles.css|js/ handles public-profile.html, which uses
@@ -250,7 +250,8 @@ const PUBLIC_PAGES = [
   "contact.html",
   "privacy.html",
   "terms.html",
-  "admin.html"
+  "admin.html",
+  "404.html"
 ];
 
 let changed = 0;

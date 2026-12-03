@@ -83,6 +83,34 @@
     });
   }
 
+  // v647: "Resend confirmation email" after a login refused for an
+  // unconfirmed address. Uses the email typed in the form.
+  function initLoginResend() {
+    const btn = document.getElementById("btnLoginResend");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      const email = document.getElementById("loginEmail")?.value?.trim() || "";
+      if (!email) {
+        setLoginMessage("Enter your email address first.", "#ff8fab");
+        return;
+      }
+      btn.disabled = true;
+      try {
+        await window.SeavAuth.resendConfirmationEmail(email);
+        setLoginMessage("New confirmation email sent. Check your inbox and spam folder.", "#5bbcff");
+      } catch (err) {
+        console.error("[SEA-V] Resend confirmation failed:", err);
+        const tooSoon = /seconds|rate|too many/i.test(String(err?.message || ""));
+        setLoginMessage(
+          tooSoon ? "An email was sent a moment ago. Wait a minute, then try again." : "That didn't send. Check your connection and try again.",
+          "#ff8fab"
+        );
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
   function initIndexAuth() {
     initCodeStep();
     const loginForm = document.getElementById("loginForm");
@@ -133,9 +161,14 @@
         } catch (err) {
           console.error("[SEA-V] Login failed:", err);
           setLoginMessage(window.SeavAuth.authErrorMessage(err), "#ff8fab");
+          const notConfirmed = String(err?.message || "").toLowerCase().includes("email not confirmed");
+          const resendWrap = document.getElementById("loginResendWrap");
+          if (resendWrap) resendWrap.hidden = !notConfirmed;
         }
       });
     }
+
+    initLoginResend();
 
     if (resetLink) {
       resetLink.addEventListener("click", async (e) => {

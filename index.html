@@ -26,16 +26,25 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" href="/favicon.ico?v=646" sizes="any" />
-  <link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png?v=646" />
-  <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png?v=646" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png?v=646" />
+  <link rel="icon" href="/favicon.ico?v=647" sizes="any" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png?v=647" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png?v=647" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png?v=647" />
   <meta name="theme-color" content="#071019" />
 
 <meta name="description" content="SEA-V — maritime career platform for yacht crew. Profile, sea time, certificates, CV generator, and shareable public profile." />
 <link rel="canonical" href="https://www.sea-v.com/" />
 
 <title>SEA-V — Maritime Career Platform for Yacht Crew</title>
+
+<!-- v647: share previews (WhatsApp, Instagram, LinkedIn...). -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="SEA-V" />
+<meta property="og:title" content="SEA-V: your career at sea, in one place" />
+<meta property="og:description" content="Free for yacht crew. Log sea time and certificates, track your next ticket under MCA rules, and build your CV." />
+<meta property="og:url" content="https://www.sea-v.com/" />
+<meta property="og:image" content="https://www.sea-v.com/img/og-share-card.jpg" />
+<meta name="twitter:card" content="summary_large_image" />
 
 <script type="application/ld+json">
 {
@@ -49,14 +58,38 @@
 }
 </script>
 
-<link rel="stylesheet" href="styles.css?v=646">
+<link rel="stylesheet" href="styles.css?v=647">
 
 </head>
 
-<body class="index-page">
+<body class="index-page home-page">
 
 <div class="ocean"></div>
 <div class="overlay"></div>
+
+<!-- v647: the front page says what SEA-V is, beside the login form. Login
+     stays where returning crew expect it; the pitch is for first visits. -->
+<main class="home-layout">
+
+<section class="home-pitch" aria-labelledby="homeTitle">
+  <small class="home-free">Free for yacht crew. Always.</small>
+  <h1 class="home-title" id="homeTitle">Your career at sea, in one place.</h1>
+  <p class="home-lede">
+    Log your vessels, sea time and certificates once. SEA-V tracks your progress
+    to your next ticket under MCA rules, builds your CV, and gives you a profile
+    link to send captains and agents.
+  </p>
+  <ul class="home-points">
+    <li><strong>Sea time that adds up</strong><small>Sea, standby, yard and watchkeeping days, counted the way MSN 1858 counts them.</small></li>
+    <li><strong>Your next ticket</strong><small>See what's left for OOW, Chief Mate, Master or the engineering tickets.</small></li>
+    <li><strong>A CV in minutes</strong><small>Built from your records. Choose what shows, then download it as Word or PDF.</small></li>
+    <li><strong>Certificates that don't lapse</strong><small>Every ticket in one place, with a reminder before it expires.</small></li>
+  </ul>
+  <p class="home-actions">
+    <a class="login-btn home-signup" href="signup.html">Sign up free</a>
+    <a class="home-more" href="about.html">How it works</a>
+  </p>
+</section>
 
 <div class="container">
 
@@ -67,7 +100,9 @@
 <input
 type="email"
 name="email"
+id="loginEmail"
 placeholder="Email address"
+aria-label="Email address"
 required
 autocomplete="username"
 >
@@ -77,6 +112,8 @@ autocomplete="username"
   class="form-input"
   type="password"
   placeholder="Password"
+  aria-label="Password"
+  autocomplete="current-password"
   required
 >
 
@@ -91,6 +128,11 @@ Login
 
 <p class="login-help">
   <a href="#" id="forgotPasswordLink">Forgot password?</a>
+</p>
+
+<!-- v647: shown when a login fails because the email isn't confirmed yet. -->
+<p class="login-help" id="loginResendWrap" hidden>
+  <button type="button" class="login-resend-link" id="btnLoginResend">Resend confirmation email</button>
 </p>
 
 </form>
@@ -126,6 +168,8 @@ Don't have an account?
 
 </div>
 
+</main>
+
 <div class="modal-overlay" id="emailConfirmedOverlay" hidden></div>
 
 <div class="modal" id="emailConfirmedModal" hidden role="dialog" aria-modal="true" aria-labelledby="emailConfirmedTitle">
@@ -155,12 +199,12 @@ Don't have an account?
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
-<script src="js/seav-config.js?v=646"></script>
-<script src="js/supabase.js?v=646"></script>
-<script src="js/auth.js?v=646"></script>
-<script src="js/feedback.js?v=646" defer></script>
-  <script src="js/core.js?v=646" defer></script>
-<script src="js/index.js?v=646" defer></script>
+<script src="js/seav-config.js?v=647"></script>
+<script src="js/supabase.js?v=647"></script>
+<script src="js/auth.js?v=647"></script>
+<script src="js/feedback.js?v=647" defer></script>
+  <script src="js/core.js?v=647" defer></script>
+<script src="js/index.js?v=647" defer></script>
 
 <footer class="site-footer">
 

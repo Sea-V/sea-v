@@ -1340,7 +1340,8 @@ body.pp-look-new .pp-hero {
 }
 
 .pp-hero-actions[hidden],
-.pp-hero-copy[hidden] {
+.pp-hero-copy[hidden],
+.pp-hero-cv[hidden] {
   display: none !important;
 }
 
@@ -1387,6 +1388,28 @@ body.pp-look-new .pp-hero {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* v647: "Example profile" note on public demo accounts. */
+.pp-example-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 2px 0 0;
+  padding: 8px 12px;
+  border: 1px dashed var(--pill-blue-border);
+  border-radius: var(--bridge-radius, 4px);
+  background: var(--pill-blue-bg);
+  color: var(--seav-field-value-color);
+}
+
+.pp-example-note[hidden] {
+  display: none !important;
+}
+
+.pp-example-note small {
+  color: var(--seav-meta-desc-color);
 }
 
 .pp-hero-chip {

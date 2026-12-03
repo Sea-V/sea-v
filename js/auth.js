@@ -331,7 +331,11 @@
     if (msg.includes("row-level security") || msg.includes("row level security")) {
       return "Your account couldn't be set up. Wait a minute, then try signing in. If it keeps happening, use Contact on sea-v.com.";
     }
-    return err?.message || "Something went wrong. Please try again.";
+    // Never show a raw database or network message (v638 rule).
+    if (window.SeavFeedback?.formatActionError) {
+      return window.SeavFeedback.formatActionError(err, "Something went wrong. Please try again.");
+    }
+    return "Something went wrong. Please try again.";
   }
 
   function clearSessionCaches() {

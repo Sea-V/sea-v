@@ -1265,10 +1265,33 @@ async function saveVesselData(vesselData) {
     const vesselId = delBtn.getAttribute("data-del-vessel-id");
     const vessel = getVessels().find((item) => item.id === vesselId);
 
+    // v647: say what loses its vessel. The records are KEPT and unlinked
+    // (ON DELETE SET NULL, v538), which used to happen without a word.
+    const state = window.SeavState || {};
+    const linked = [
+      ["seatimes", "sea time entry", "sea time entries"],
+      ["navigationAreas", "passage", "passages"],
+      ["tenders", "tender", "tenders"],
+      ["onboardExperiences", "onboard experience entry", "onboard experience entries"],
+      ["refs", "reference", "references"],
+      ["achievements", "crossing stamp", "crossing stamps"],
+      ["payslips", "payslip", "payslips"]
+    ]
+      .map(([key, one, many]) => {
+        const count = (state[key] || []).filter((item) => item?.vesselId === vesselId).length;
+        return count ? `${count} ${count === 1 ? one : many}` : "";
+      })
+      .filter(Boolean);
+    const name = vessel?.name || "this vessel";
+    const message = linked.length
+      ? `Delete "${name}"?\n\nThese stay saved but will no longer be linked to a vessel:\n• ${linked.join("\n• ")}\n\nThis can't be undone.`
+      : "";
+
     if (
       !Seav.confirmDelete({
-        itemName: vessel?.name || "",
-        itemLabel: "vessel"
+        itemName: linked.length ? "" : vessel?.name || "",
+        itemLabel: "vessel",
+        message
       })
     ) {
       return;

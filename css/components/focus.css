@@ -35,3 +35,12 @@
 .modal-card:focus-visible {
   outline: none !important;
 }
+
+/* v647: on touch screens, form fields are 16px so iPhones don't zoom the
+   page in on every tap. Beats typography.css's 14px (0,2,1 !important). */
+@media (pointer: coarse) {
+  :is(body.app-page, body.public-profile-page, body.landing-page, body.legal-page, body.index-page, body.signup-page)
+    :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+    font-size: var(--font-input-touch) !important;
+  }
+}

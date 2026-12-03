@@ -103,6 +103,12 @@
   --font-label: 11px;
   --font-value: 14px;
   --font-kpi: 22px;
+  /* v647: iOS Safari zooms the page on any field under 16px. Touch screens only. */
+  --font-input-touch: 16px;
+  /* v647: front page (index.html) */
+  --home-title-size: clamp(24px, 3.2vw, 34px);
+  --home-pitch-width: 440px;
+  --home-gap: clamp(32px, 6vw, 88px);
 
   /* Empty form fields — hint text (not filled-in values) */
   --field-hint-color: rgba(148, 163, 184, 0.55);

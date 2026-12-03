@@ -129,6 +129,23 @@
 
     // Rank · current vessel, plus availability / location / nationality
     // chips. Built with textContent only — every value here is crew-typed.
+    // v647: demo accounts that are public, labelled so no visitor mistakes
+    // them for real crew (Jack, 2026-12-04: "Label as examples"). Matched by
+    // username; add one here if another demo profile is made public.
+    const EXAMPLE_PROFILE_USERNAMES = ["daniel-whitfield", "alex-tester"];
+
+    function markExampleProfile(profile) {
+      const isExample = EXAMPLE_PROFILE_USERNAMES.includes(String(profile?.username || "").toLowerCase());
+      const note = document.getElementById("ppExampleNote");
+      if (note) note.hidden = !isExample;
+      if (isExample && !document.querySelector('meta[name="robots"]')) {
+        const robots = document.createElement("meta");
+        robots.name = "robots";
+        robots.content = "noindex";
+        document.head.appendChild(robots);
+      }
+    }
+
     function renderHero(profile, vessels, displayName) {
       const titleEl = document.getElementById("ppHeroTitle");
       const chipsEl = document.getElementById("ppHeroChips");
@@ -158,17 +175,12 @@
         shareBtn.dataset.wired = "1";
         shareBtn.addEventListener("click", () => shareThisProfile(displayName));
       }
-      // Download CV: a CV generated here from public data would be wrong —
-      // anon cannot read certificates.show_on_cv, so certs the crew member
-      // unticked would reappear, and contact details are private. The real
-      // version needs crew to PUBLISH a CV first (not built yet).
+      // Download CV stays hidden until crew can PUBLISH a CV (v647). A CV
+      // generated here from public data would be wrong: anon cannot read
+      // certificates.show_on_cv, and contact details are private. The button
+      // markup stays in public-profile.html; un-hide it when publishing exists.
       const cvBtn = document.getElementById("ppHeroCv");
-      if (cvBtn && !cvBtn.dataset.wired) {
-        cvBtn.dataset.wired = "1";
-        cvBtn.addEventListener("click", () => {
-          Seav.notify("info", "CV downloads are coming", "Soon crew will be able to publish a CV here for employers to download.");
-        });
-      }
+      if (cvBtn) cvBtn.hidden = true;
     }
 
     function renderHeaderProfile(profile, vessels, metrics) {
@@ -192,6 +204,7 @@
       if (nameEl) nameEl.textContent = displayName;
       document.title = `${displayName} · Yacht CV · SEA-V`;
       renderHero(profile, vessels, displayName);
+      markExampleProfile(profile);
 
       if (qualificationEl) qualificationEl.textContent = profile.qualification || "—";
       if (rankEl) rankEl.textContent = profile.rank || "—";

@@ -547,7 +547,7 @@
       ${rows.length ? `<article class="dash-panel">${head(ICONS.yacht, "Next: log your sea time")}
         <div class="dash-panel-note"><small>Add the sea, standby and yard days for each role. This is what counts towards your tickets.</small></div>
         <table class="dash-table"><thead><tr><th scope="col"><small>Vessel</small></th><th scope="col"><small>Role</small></th><th scope="col"><small>Dates</small></th></tr></thead><tbody>
-          ${rows.map((row) => `<tr><td><a href="dashboard.html?add=seatime">${esc(row.name)}</a></td><td>${esc(row.role)}</td><td>${esc(row.dates)}</td></tr>`).join("")}
+          ${rows.map((row) => `<tr><td><a href="seatime.html?add=1">${esc(row.name)}</a></td><td>${esc(row.role)}</td><td>${esc(row.dates)}</td></tr>`).join("")}
         </tbody></table>
       </article>` : ""}
       <article class="dash-panel">${head(ICONS.cert, "To finish later")}

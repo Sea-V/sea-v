@@ -524,7 +524,7 @@
         await submit();
       } catch (err) {
         console.error("[SEA-V] Guide save failed:", err);
-        showError(err?.message || "That didn't save. Check your connection and try again.");
+        showError(window.SeavFeedback?.formatActionError ? window.SeavFeedback.formatActionError(err) : "That didn't save. Check your connection and try again.");
       }
       if (button) button.disabled = false;
     });

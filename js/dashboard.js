@@ -284,6 +284,13 @@
       openAdd(wanted);
     }
     document.addEventListener("click", (event) => {
+      // + Add items for the four forms the dashboard can open in place (v647).
+      const topbarItem = event.target.closest("a.topbar-add-item[data-add-key]");
+      if (topbarItem && QUICK_ACTION_MODALS[topbarItem.dataset.addKey]) {
+        event.preventDefault();
+        openAdd(topbarItem.dataset.addKey);
+        return;
+      }
       const link = event.target.closest("a[href^='dashboard.html?add=']");
       if (!link) return;
       event.preventDefault();
