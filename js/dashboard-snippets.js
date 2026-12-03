@@ -94,6 +94,7 @@
   const CARD_ICONS = {
     "Needs attention": line("M12 4.5 20.5 19h-17L12 4.5ZM12 10v4.2M12 16.6v.1"),
     "Your records": line("M5 6.5h14M5 12h14M5 17.5h14"),
+    "Your CV": window.SeavIcons?.cv || "",
     "Latest from the MCA": line("M6.5 16.5v-5a5.5 5.5 0 0 1 11 0v5l1.5 1.5H5l1.5-1.5ZM10.5 20.5h3"),
     "Crew 101": window.SeavCrew101?.ICONS.book || "",
     "Your next ticket": window.SeavIcons?.achievements || "",
@@ -172,7 +173,8 @@
 
     if (!vessel) {
       card?.classList.remove("is-photo");
-      renderFirstYachtCard();
+      if (isExperiencedCrew()) renderAddVesselCard();
+      else renderFirstYachtCard();
       return;
     }
     card?.classList.remove("is-first-yacht");
@@ -473,7 +475,7 @@
 
   function renderTicketCard() {
     // No yacht yet: the tickets to get before a first job (v637).
-    if (!(window.SeavState?.vessels || []).length) {
+    if (!(window.SeavState?.vessels || []).length && !isExperiencedCrew()) {
       renderFirstTicketsCard();
       return;
     }
@@ -529,6 +531,32 @@
       specialistQualifications: state.specialistQualifications || [],
       hobbiesInterests: state.hobbiesInterests || []
     };
+  }
+
+  // v648: the guide's "Have you worked on a vessel before?" answer
+  // (profile.crew_path). Experienced crew with no vessel added yet get a plain
+  // "add your vessel" card, not the green-crew readiness list.
+  function isExperiencedCrew() {
+    return window.SeavState?.profile?.crewPath === "yacht";
+  }
+
+  function renderAddVesselCard() {
+    const card = document.getElementById("dashVesselCard");
+    card?.classList.remove("is-first-yacht");
+    fill(
+      "dashVesselCard",
+      "vessel",
+      ["add-vessel"],
+      `<div class="dash-first-hero">
+        <small class="dash-first-kicker">No vessel added yet</small>
+        <h3 class="dash-first-title">Start with your current or last vessel</h3>
+        <p class="dash-first-text">Your sea time, passages and references all hang off it, and it puts your career record together.</p>
+      </div>
+      <div class="dash-first-nudge">
+        <span class="dash-first-nudge-copy"><strong>Add a vessel</strong><small>Search the vessel directory or type it in.</small></span>
+        <a class="btn-blue" href="dashboard.html?add=vessel">Add vessel</a>
+      </div>`
+    );
   }
 
   function renderFirstYachtCard() {
@@ -605,16 +633,15 @@
       ["vessels.html", "Vessels", number((state.vessels || []).length)],
       ["seatime.html", "Sea time", days ? `${number(days)} logged days` : "0"],
       ["certificates.html", "Certificates", number((state.certs || []).filter((cert) => window.SeavData?.isSavedCert?.(cert) ?? !!cert?.name).length)],
-      ["navigation.html", "Passages", number((state.navigationAreas || []).length)],
+      ["navigation.html", "Navigation", number((state.navigationAreas || []).length)],
       ["tenders.html", "Tenders", number((state.tenders || []).length)],
       ["onboard-experience.html", "Onboard experience", number((state.onboardExperiences || []).length)],
       ["achievements.html", "Milestones", number(earned ? earned.size : 0)],
       ["references.html", "References", number((state.refs || []).length)],
-      ["specialist-qualifications.html", "Specialist quals", number((state.specialistQualifications || []).length)],
-      ["land-experience.html", "Land-based", number((state.landExperiences || []).length)],
-      ["hobbies-interests.html", "Interests", number((state.hobbiesInterests || []).length)],
+      ["specialist-qualifications.html", "Specialist qualifications", number((state.specialistQualifications || []).length)],
+      ["land-experience.html", "Land-based experience", number((state.landExperiences || []).length)],
+      ["hobbies-interests.html", "Hobbies & interests", number((state.hobbiesInterests || []).length)],
       ["payslips.html", "Payslips", number((state.payslips || []).length)],
-      ["cv-generator.html", "Your CV", "Open"],
       [(isPublic && Seav.buildPublicProfileUrl?.(profile)) || "#ppShare", "Public profile", isPublic ? "Live" : "Off"]
     ];
     // No yacht yet: what they can show from ashore comes first (v637).
@@ -644,6 +671,65 @@
       records,
       `${cardHead("Your records")}
       <div class="dash-table-pair">${recordTable(records.slice(0, half))}${recordTable(records.slice(half))}</div>`
+    );
+  }
+
+  // ---------------------------------------------------------------
+  // Your CV (v648, audit) — what a CV needs, and whether one is published
+  // ---------------------------------------------------------------
+
+  // Read once per page load: publishing happens on the CV generator page.
+  let publishedCvPromise = null;
+  function getPublishedCv() {
+    if (!publishedCvPromise) {
+      publishedCvPromise = Promise.resolve(window.SeavAPI?.fetchOwnPublishedCv?.())
+        .catch(() => null);
+    }
+    return publishedCvPromise;
+  }
+
+  async function renderCvCard() {
+    const state = window.SeavState || {};
+    const profile = state.profile || {};
+    const checks = [
+      { label: "Photo", done: !!profile.photo },
+      { label: "Position", done: !!String(profile.rank || "").trim() },
+      { label: "Contact details", done: !!(String(profile.phone || "").trim() || String(profile.email || "").trim()) },
+      { label: "A vessel or job ashore", done: (state.vessels || []).length > 0 || (state.landExperiences || []).length > 0 },
+      { label: "Certificates", done: (state.certs || []).some((cert) => window.SeavData?.isSavedCert?.(cert) ?? !!cert?.name) },
+      { label: "A reference", done: (state.refs || []).length > 0 }
+    ];
+    const ready = checks.filter((c) => c.done).length;
+    const missing = checks.filter((c) => !c.done).map((c) => c.label);
+    const published = await getPublishedCv();
+    const username = String(profile.username || "").trim();
+    const publishedOn = published?.publishedAt
+      ? new Date(published.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+      : "";
+    const status = !published
+      ? "Not published"
+      : profile.publicEnabled
+        ? `Published ${publishedOn}`
+        : `Published ${publishedOn} · public profile off, so nobody can see it`;
+    const viewLink = published && profile.publicEnabled && username
+      ? `<a class="dash-panel-more" href="cv.html?u=${encodeURIComponent(username)}" target="_blank" rel="noopener">View published CV</a>`
+      : "";
+
+    fill(
+      "dashCvCard",
+      "cv",
+      { ready, missing, status, username, pub: !!profile.publicEnabled },
+      `${cardHead("Your CV", "cv-generator.html", "Open CV generator")}
+      ${figures([
+        { label: "Ready", value: `${ready} of ${checks.length}`, tone: ready === checks.length ? "ok" : "" },
+        { label: "Download CV on your profile", value: status }
+      ])}
+      <div class="dash-panel-body dash-cv-foot">
+        <small class="dash-panel-empty">${
+          missing.length ? `Still to add: ${esc(missing.join(", "))}.` : "Everything a CV needs is in."
+        }</small>
+        ${viewLink}
+      </div>`
     );
   }
 
@@ -832,6 +918,7 @@
     renderAttentionCard,
     renderTicketCard,
     renderRecordsCard,
+    renderCvCard,
     renderNoticesCard,
     renderCrew101Card,
     loadNotices,

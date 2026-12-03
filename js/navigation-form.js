@@ -194,7 +194,7 @@
       heading.textContent = editing ? "Edit passage" : "Log a passage";
     }
     if (submitBtn) {
-      submitBtn.textContent = editing ? "Save changes" : "Add passage to chart";
+      submitBtn.textContent = editing ? "Save changes" : "Save passage";
     }
     if (cancelBtn) {
       cancelBtn.hidden = !editing;
@@ -802,7 +802,7 @@
       S.pickMode = false;
       const pickBtn = document.getElementById("navPickOnMapBtn");
       if (pickBtn) {
-        pickBtn.textContent = "Pick on chart";
+        pickBtn.textContent = "Pick a waypoint on the chart";
         pickBtn.classList.remove("is-active");
       }
     }
@@ -820,7 +820,7 @@
     const container = document.getElementById("navMap");
 
     if (btn) {
-      btn.textContent = S.pickMode ? "Click the chart… (cancel)" : "Pick on chart";
+      btn.textContent = S.pickMode ? "Click the chart… (cancel)" : "Pick a waypoint on the chart";
       btn.classList.toggle("is-active", S.pickMode);
     }
     if (container) {

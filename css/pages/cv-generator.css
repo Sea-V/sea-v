@@ -142,6 +142,44 @@
   background: var(--page-tenders);
 }
 
+/* Publish to my public profile (audit 2026-12). One status chip + the
+   Update / Remove buttons; the first-publish button sits in the head with
+   Export as Word and Save as PDF. Grey dot until published, green after. */
+.cvgen-publish {
+  --cvgen-publish-dot-off: var(--seav-meta-muted-color);
+  --cvgen-publish-dot-on: var(--page-tenders);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -8px 0 16px;
+}
+
+.cvgen-status-chip--publish::before {
+  background: var(--cvgen-publish-dot-off);
+}
+
+.cvgen-publish.is-published .cvgen-status-chip--publish::before {
+  background: var(--cvgen-publish-dot-on);
+}
+
+.cvgen-publish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* .btn-ghost2 sets a display, which beats the hidden attribute. */
+.cvgen-shell-actions .btn-ghost2[hidden],
+.cvgen-publish .btn-ghost2[hidden],
+.cvgen-languages-missing[hidden] {
+  display: none !important;
+}
+
+.cvgen-languages-missing {
+  margin-top: 10px;
+}
+
 .cvgen-workspace {
   display: grid;
   grid-template-columns: minmax(300px, 380px) 1fr;
@@ -1066,6 +1104,105 @@
   color: var(--cv-sidebar-text);
 }
 
+/* Certificate expiry beside each certificate (audit 2026-12). */
+.cv-seav-cert-expiry {
+  color: var(--cv-sidebar-text-muted);
+  font-size: 0.88em;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   SEA SERVICE TABLE (audit 2026-12) — main column, after the yachting
+   experience. The CV is a simulated printed page sized in pt/mm (like its
+   neighbours), so it uses its own --cv-sea-* tokens, not the app's px
+   tokens. tables.css styles every bare table/th/td for the app (720px
+   min-width, uppercase, 14px padding, ink colours), so each of those is
+   reset here at (0,1,1).
+========================================================= */
+.cv-seav-sea-service {
+  --cv-sea-line: #d6dce4;
+  --cv-sea-head-bg: #f1f4f8;
+  --cv-sea-text: #1f2937;
+  --cv-sea-muted: #6b7280;
+  --cv-sea-size: 8.5pt;
+  margin-top: 4mm;
+  margin-bottom: 4.5mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.cv-seav-sea-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  table-layout: auto;
+  background: transparent;
+}
+
+.cv-seav-sea-table th,
+.cv-seav-sea-table td {
+  padding: 1.4mm 1.6mm;
+  border: 0;
+  border-bottom: 1px solid var(--cv-sea-line);
+  background: transparent;
+  color: var(--cv-sea-text);
+  font-size: var(--cv-sea-size);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  vertical-align: top;
+}
+
+.cv-seav-sea-table thead th {
+  background: var(--cv-sea-head-bg);
+  color: var(--cv-sea-muted);
+  font-size: 7.5pt;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cv-seav-sea-table .cv-seav-sea-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cv-seav-sea-table .cv-seav-sea-dates {
+  white-space: nowrap;
+}
+
+.cv-seav-sea-table td.cv-seav-sea-vessel strong {
+  display: block;
+  font-weight: 700;
+}
+
+.cv-seav-sea-table td.cv-seav-sea-vessel small {
+  display: block;
+  color: var(--cv-sea-muted);
+  font-size: 0.95em;
+}
+
+.cv-seav-sea-table .cv-seav-sea-total {
+  font-weight: 700;
+}
+
+.cv-seav-sea-table tfoot th,
+.cv-seav-sea-table tfoot td {
+  background: var(--cv-sea-head-bg);
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.cv-seav-sea-note {
+  margin: 1.5mm 0 0;
+  color: var(--cv-sea-muted);
+  font-size: 7.5pt;
+  line-height: 1.4;
+}
+
 .cv-seav-sidebar .cv-empty-copy {
   color: var(--cv-sidebar-text-muted);
 }
@@ -1240,6 +1377,7 @@ body.cvgen-printing .site-footer,
 body.cvgen-printing #pageFade,
 body.cvgen-printing .cvgen-shell-head,
 body.cvgen-printing .cvgen-status,
+body.cvgen-printing .cvgen-publish,
 body.cvgen-printing .cvgen-editor,
 body.cvgen-printing .cvgen-footnote {
     display: none !important;

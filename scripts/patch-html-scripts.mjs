@@ -7,7 +7,7 @@ import { fileURLToPath } from "url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Keep in sync with SeavConfig.ASSET_VERSION in js/seav-config.js */
-const ASSET_VERSION = 647;
+const ASSET_VERSION = 648;
 
 function bumpAssetVersions(html) {
   // "\/?" before styles.css|js/ handles public-profile.html, which uses
@@ -170,7 +170,7 @@ function patchAppPage(html) {
   if (next.includes("js/badge-unlock.js") && !next.includes("js/seav-share.js")) {
     next = next.replace(
       /<script src="js\/badge-unlock\.js([^"]*)" defer><\/script>/,
-      `<script src="js/badge-unlock.js$1" defer></script>\n  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous" defer></script>\n  <script src="js/seav-share.js$1" defer></script>`
+      `<script src="js/badge-unlock.js$1" defer></script>\n  <script src="js/seav-share.js$1" defer></script>`
     );
   }
 
@@ -251,7 +251,8 @@ const PUBLIC_PAGES = [
   "privacy.html",
   "terms.html",
   "admin.html",
-  "404.html"
+  "404.html",
+  "cv.html"
 ];
 
 let changed = 0;

@@ -115,6 +115,67 @@
     `;
   }
 
+  // Audit 2026-12: the sea service summary agents and captains look for.
+  // One row per vessel + position; the total is sea + standby + yard
+  // (watchkeeping is part of sea days, shown but never added — v568).
+  function formatDays(value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n.toLocaleString("en-GB") : "0";
+  }
+
+  function renderSeavSeaService(summary) {
+    if (!summary?.rows?.length) return "";
+    const t = summary.totals || {};
+    return `
+      <section class="cv-seav-main cv-seav-sea-service">
+        <h2 class="cv-seav-section-title">Sea Service</h2>
+        <table class="cv-seav-sea-table">
+          <thead>
+            <tr>
+              <th scope="col" class="cv-seav-sea-vessel">Vessel / position</th>
+              <th scope="col" class="cv-seav-sea-dates">Dates</th>
+              <th scope="col" class="cv-seav-sea-num">Sea</th>
+              <th scope="col" class="cv-seav-sea-num">Standby</th>
+              <th scope="col" class="cv-seav-sea-num">Yard</th>
+              <th scope="col" class="cv-seav-sea-num">Watch</th>
+              <th scope="col" class="cv-seav-sea-num">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${summary.rows
+              .map(
+                (row) => `
+              <tr>
+                <td class="cv-seav-sea-vessel">
+                  <strong>${escapeHtml(row.vessel || "Vessel")}</strong>
+                  ${row.position ? `<small>${escapeHtml(row.position)}</small>` : ""}
+                </td>
+                <td class="cv-seav-sea-dates">${escapeHtml(row.dateRange || "")}</td>
+                <td class="cv-seav-sea-num">${formatDays(row.sea)}</td>
+                <td class="cv-seav-sea-num">${formatDays(row.standby)}</td>
+                <td class="cv-seav-sea-num">${formatDays(row.yard)}</td>
+                <td class="cv-seav-sea-num">${formatDays(row.watchkeeping)}</td>
+                <td class="cv-seav-sea-num cv-seav-sea-total">${formatDays(row.total)}</td>
+              </tr>`
+              )
+              .join("")}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="2">Total days</th>
+              <td class="cv-seav-sea-num">${formatDays(t.sea)}</td>
+              <td class="cv-seav-sea-num">${formatDays(t.standby)}</td>
+              <td class="cv-seav-sea-num">${formatDays(t.yard)}</td>
+              <td class="cv-seav-sea-num">${formatDays(t.watchkeeping)}</td>
+              <td class="cv-seav-sea-num cv-seav-sea-total">${formatDays(t.total)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        <p class="cv-seav-sea-note">Days. Watchkeeping days are sea days spent on watch, so they are not added to the total.</p>
+      </section>
+    `;
+  }
+
   function renderSeavReferences(references) {
     if (!references.length) return "";
 
@@ -156,9 +217,26 @@
   function renderSeav(doc) {
     const { profile, sections } = doc;
 
+    // certList carries the expiry text (audit 2026-12); older docs only
+    // have certStrip (plain names).
+    const certItems = Array.isArray(doc.certList) && doc.certList.length
+      ? doc.certList
+      : (doc.certStrip || []).map((label) => ({ label, expiry: "" }));
     const certList =
-      sections.showCerts && doc.certStrip.length
-        ? `<ul class="cv-seav-plain-list">${doc.certStrip
+      sections.showCerts && certItems.length
+        ? `<ul class="cv-seav-plain-list cv-seav-cert-list">${certItems
+            .map(
+              (item) =>
+                `<li>${escapeHtml(item.label)}${
+                  item.expiry ? ` <span class="cv-seav-cert-expiry">${escapeHtml(item.expiry)}</span>` : ""
+                }</li>`
+            )
+            .join("")}</ul>`
+        : "";
+
+    const languagesList =
+      sections.showLanguages !== false && doc.languages?.length
+        ? `<ul class="cv-seav-plain-list">${doc.languages
             .map((item) => `<li>${escapeHtml(item)}</li>`)
             .join("")}</ul>`
         : "";
@@ -211,6 +289,7 @@
       profile.availability && sections.showAvailability !== false
         ? renderSeavSidebarBlock("Availability", `<p>${escapeHtml(profile.availability)}</p>`)
         : "",
+      renderSeavSidebarBlock("Languages", languagesList),
       renderSeavSidebarBlock("Yacht Qualifications", certList),
       renderSeavSidebarBlock("Other Qualifications", specialistList),
       renderSeavSidebarBlock("Skills & Qualities", qualitiesHtml),
@@ -254,6 +333,8 @@
               ${renderSeavExperience(doc.vessels)}
             </section>
 
+            ${sections.showSeaService !== false ? renderSeavSeaService(doc.seaService) : ""}
+
             ${renderSeavLandExperience(doc.landExperience)}
 
             ${sections.showReferences ? renderSeavReferences(doc.references) : ""}
@@ -278,6 +359,7 @@
     renderSeavExperience,
     renderSeavReferences,
     renderSeavLandExperience,
+    renderSeavSeaService,
     renderSeav,
     renderCvHtml
   };

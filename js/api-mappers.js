@@ -63,6 +63,9 @@ function mapProfileFromSupabase(p) {
     publicTheme: p.public_theme || "seav",
     // Public profile layout (v595), same path as the palette.
     publicLayout: p.public_layout || "current",
+    // v648, private (owner row only).
+    crewPath: p.crew_path || "",
+    languages: p.languages || "",
     createdAt: p.created_at || "",
     updatedAt: p.updated_at || ""
   };
@@ -104,7 +107,10 @@ function mapProfileToSupabase(item) {
     // profiles (username, public toggle), and sending the default there
     // would reset a crew member's chosen palette.
     ...(item.publicTheme ? { public_theme: item.publicTheme } : {}),
-    ...(item.publicLayout ? { public_layout: item.publicLayout } : {})
+    ...(item.publicLayout ? { public_layout: item.publicLayout } : {}),
+    // v648: only when the caller carries it (the profile form does), so a
+    // partial save never blanks it.
+    ...(typeof item.languages === "string" ? { languages: item.languages.trim().slice(0, 300) } : {})
   };
 }
 

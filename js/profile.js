@@ -52,6 +52,7 @@
       visaAdd: el("pf_visa_add"),
       availability: el("pf_availability"),
       bio: el("pf_bio"),
+      languages: el("pf_languages"),
       photo: el("pf_photo")
     };
 
@@ -486,6 +487,7 @@
         visasHeld: visaChips.join(", "),
         availability: fields.availability?.value || "Available Immediately",
         bio: fields.bio?.value.trim() || "",
+        languages: fields.languages?.value.trim() || "",
         file: fields.photo?.files?.[0] || null
       };
     }
@@ -517,6 +519,7 @@
       }
       Seav.setDateTriplet("pf_dob", profile.dob || "");
       if (fields.location) fields.location.value = profile.location || "";
+      if (fields.languages) fields.languages.value = profile.languages || "";
       if (fields.email) fields.email.value = profile.email || "";
 
       const phoneParts = splitPhone(profile.phone);
@@ -547,6 +550,7 @@
         phone: profile.phone || "",
         passportsHeld: profile.passportsHeld || "",
         visasHeld: profile.visasHeld || "",
+        languages: profile.languages || "",
         bio: profile.bio || ""
       };
     }
@@ -717,6 +721,7 @@
         visasHeld: keep("visasHeld"),
         availability: formData.availability,
         bio: keep("bio"),
+        languages: keep("languages"),
         publicEnabled: !!existingProfile.publicEnabled,
         photo
       };

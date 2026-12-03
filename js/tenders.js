@@ -324,7 +324,12 @@ function buildTenderVesselGroups(tenders) {
     renderTenderKpis(tenders);
 
     if (!tenders.length) {
-      tendersGrid.innerHTML = `<p class="muted">No tenders yet. Add the tenders and toys you've driven or looked after.</p>`;
+      tendersGrid.innerHTML = `
+        <div class="tender-empty-state">
+          <p class="muted">No tenders yet. Add the tenders and toys you've driven or looked after.</p>
+          <a class="btn-blue" href="#" data-open="tenderModal">Add tender</a>
+        </div>
+      `;
       lastRenderedFingerprint = null;
       return;
     }
@@ -391,6 +396,8 @@ function buildTenderVesselGroups(tenders) {
     if (editId) editId.value = tender.id || "";
 
     renderTenderPhotoThumb(tender.photo || null, { isNewSelection: false });
+    setTenderMoreDetailsOpen(tenderHasMoreDetails(tender));
+    syncTenderModalTitle();
 
     if (window.SeavModals?.openModal) {
       window.SeavModals.openModal("tenderModal");
@@ -411,6 +418,26 @@ function buildTenderVesselGroups(tenders) {
     if (proficiencySelect) proficiencySelect.value = "";
 
     renderTenderPhotoThumb(null, { isNewSelection: false });
+    setTenderMoreDetailsOpen(false);
+    syncTenderModalTitle();
+  }
+
+  // "More details" opens by itself when an edited tender has something in it.
+  function tenderHasMoreDetails(tender) {
+    return ["model", "length", "engine", "capacity", "reg", "desc"].some(
+      (key) => !!String(tender?.[key] || "").trim()
+    ) || !!tender?.photo;
+  }
+
+  function setTenderMoreDetailsOpen(open) {
+    const details = document.getElementById("td_more_details");
+    if (details) details.open = !!open;
+  }
+
+  function syncTenderModalTitle() {
+    const title = document.querySelector("#tenderModal .modal-head h3");
+    if (!title) return;
+    title.textContent = document.getElementById("td_edit_id")?.value ? "Edit tender" : "Add tender";
   }
 
 function readTenderForm() {
@@ -558,6 +585,20 @@ function readTenderForm() {
     }
 
     document.addEventListener("click", async (e) => {
+      // Any "Add tender" button, including the empty state's (rendered after
+      // core.js wired the static data-open buttons). If the form still holds
+      // an earlier Edit, start clean, so Add can't save over that tender.
+      const addBtn = e.target.closest('[data-open="tenderModal"]');
+      if (addBtn) {
+        e.preventDefault();
+        if (document.getElementById("td_edit_id")?.value) resetTenderFormState();
+        populateTenderVesselOptions();
+        syncTenderModalTitle();
+        const modal = document.getElementById("tenderModal");
+        if (modal?.hidden) window.SeavModals?.openModal?.("tenderModal");
+        return;
+      }
+
       const editBtn = e.target.closest("[data-edit-tender-id]");
       if (editBtn) {
         e.preventDefault();

@@ -1341,18 +1341,25 @@ body.pp-look-new .pp-hero {
 
 .pp-hero-actions[hidden],
 .pp-hero-copy[hidden],
-.pp-hero-cv[hidden] {
+.pp-hero-cv[hidden],
+.pp-hero-view[hidden],
+.pp-hero-contact[hidden] {
   display: none !important;
 }
 
 .pp-hero-share,
+.pp-hero-view,
+.pp-hero-contact,
 .pp-hero-cv {
   gap: 7px;
+  text-decoration: none;
   cursor: pointer;
   font-family: inherit;
 }
 
 .pp-hero-share svg,
+.pp-hero-view svg,
+.pp-hero-contact svg,
 .pp-hero-cv svg {
   width: 15px;
   height: 15px;
@@ -1388,6 +1395,31 @@ body.pp-look-new .pp-hero {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* v648: "Confirmed by Master" on a vessel whose sea time the captain signed. */
+.pp-master-badge {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border: 1px solid var(--pill-green-border, var(--pill-blue-border));
+  border-radius: var(--bridge-radius, 4px);
+  background: var(--pill-green-bg, var(--pill-blue-bg));
+  color: var(--seav-field-value-color);
+  font-size: var(--font-caption);
+  font-weight: var(--font-weight-body);
+  white-space: nowrap;
+}
+
+/* Phones: the mark drops to its own line under the vessel name. */
+@media (max-width: 560px) {
+  .pp-vessel-collapsible > .vessel-history-summary {
+    flex-wrap: wrap;
+  }
+
+  .pp-master-badge {
+    order: 5;
+    margin-left: 22px;
+  }
 }
 
 /* v647: "Example profile" note on public demo accounts. */
@@ -1426,14 +1458,18 @@ body.pp-look-new .pp-hero {
 /* Phone: Share collapses to a 44px round icon button (it keeps its
    aria-label) so the logo and both actions fit one line. */
 @media (max-width: 560px) {
-  .pp-hero-share {
+  .pp-hero-share,
+  .pp-hero-view,
+  .pp-hero-contact {
     width: 44px;
     min-width: 44px;
     height: 44px;
     padding: 0;
   }
 
-  .pp-hero-share .pp-hero-btn-label {
+  .pp-hero-share .pp-hero-btn-label,
+  .pp-hero-view .pp-hero-btn-label,
+  .pp-hero-contact .pp-hero-btn-label {
     display: none;
   }
 

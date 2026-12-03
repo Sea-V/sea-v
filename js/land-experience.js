@@ -295,7 +295,7 @@
         Seav.clearDateTriplet("le_date_from");
         Seav.clearDateTriplet("le_date_to");
         if (window.SeavModals?.closeAllModals) window.SeavModals.closeAllModals();
-        Seav.notify("success", "Job saved", "");
+        Seav.notify("success", "Land-based experience saved", "");
 
         if (window.Seav.app?.refreshAll) await window.Seav.app.refreshAll();
         else await refreshView();
@@ -338,7 +338,7 @@
           return; // SeavAPI has already shown "Delete failed".
         }
         expandedIds.delete(id);
-        Seav.notify("success", "Job deleted", "");
+        Seav.notify("success", "Land-based experience deleted", "");
         if (window.Seav.app?.refreshAll) await window.Seav.app.refreshAll();
         else await refreshView();
       }

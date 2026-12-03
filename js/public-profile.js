@@ -105,6 +105,7 @@
       const url = new URL(window.location.href);
       url.searchParams.delete("look");
       url.searchParams.delete("layout");
+      url.searchParams.delete("view");
       return url.toString();
     }
 
@@ -175,12 +176,47 @@
         shareBtn.dataset.wired = "1";
         shareBtn.addEventListener("click", () => shareThisProfile(displayName));
       }
-      // Download CV stays hidden until crew can PUBLISH a CV (v647). A CV
-      // generated here from public data would be wrong: anon cannot read
-      // certificates.show_on_cv, and contact details are private. The button
-      // markup stays in public-profile.html; un-hide it when publishing exists.
+      // Download CV: never built from public data here (anon cannot read
+      // what crew chose for their CV, and contact details are private).
+      // v648: shown once the crew member has PUBLISHED a CV from the CV
+      // generator; it opens that CV (cv.html), which has Download PDF.
       const cvBtn = document.getElementById("ppHeroCv");
-      if (cvBtn) cvBtn.hidden = true;
+      if (cvBtn) {
+        cvBtn.hidden = true;
+        const lookup = profile.username || getProfileOwnerUserId(profile);
+        const ownerUserId = getProfileOwnerUserId(profile);
+        if (lookup && ownerUserId && window.SeavAPI?.getPublicCv) {
+          window.SeavAPI.getPublicCv(ownerUserId)
+            .then((published) => {
+              if (!published?.doc) return;
+              cvBtn.hidden = false;
+              if (!cvBtn.dataset.wired) {
+                cvBtn.dataset.wired = "1";
+                cvBtn.addEventListener("click", () => {
+                  window.location.href = `/cv.html?u=${encodeURIComponent(lookup)}`;
+                });
+              }
+            })
+            .catch((err) => console.warn("[SEA-V] Published CV check failed:", err));
+        }
+      }
+
+      // v648: the owner can flip between their own view and a visitor's.
+      const viewLink = document.getElementById("ppHeroView");
+      if (viewLink) {
+        const ownerId = getProfileOwnerUserId(profile);
+        const owner = isSignedInOwner(ownerId, profile);
+        viewLink.hidden = !owner;
+        if (owner) {
+          const url = new URL(window.location.href);
+          if (VIEW_AS_PUBLIC) url.searchParams.delete("view");
+          else url.searchParams.set("view", "public");
+          viewLink.href = url.pathname + url.search;
+          const label = viewLink.querySelector(".pp-hero-btn-label");
+          if (label) label.textContent = VIEW_AS_PUBLIC ? "Back to my view" : "View as employer";
+          viewLink.setAttribute("aria-label", VIEW_AS_PUBLIC ? "Back to my view" : "View as an employer sees it");
+        }
+      }
     }
 
     function renderHeaderProfile(profile, vessels, metrics) {
@@ -303,7 +339,17 @@
       document.documentElement.setAttribute("data-pp-theme", id);
     }
 
+    // v648: "View as employer". ?view=public makes the owner see exactly
+    // what a visitor sees: public data only, no "Only you can see this"
+    // empty sections, no Add buttons.
+    const VIEW_AS_PUBLIC = new URLSearchParams(window.location.search).get("view") === "public";
+
     function isOwnProfilePreview(ownerUserId, profile) {
+      if (VIEW_AS_PUBLIC) return false;
+      return isSignedInOwner(ownerUserId, profile);
+    }
+
+    function isSignedInOwner(ownerUserId, profile) {
       const authId = window.SeavAuth?.getUserId?.();
       if (!authId || !ownerUserId) return false;
       if (authId === ownerUserId) return true;
@@ -476,7 +522,7 @@
         // sections; that content lives inside each vessel's own card (see
         // js/seav-cards.js buildVesselCardFull), so renderVessels needs the
         // raw onboardEntries/achievements arrays too.
-        sections.renderVessels(vessels, tenders, refs, isOwner, onboardEntries, achievements);
+        sections.renderVessels(vessels, tenders, refs, isOwner, onboardEntries, achievements, seatimes);
         await sections.renderNavigation(navigationAreas, vessels, navigationDistanceMap, isOwner);
         sections.renderOnboardSkills(onboardSkills, isOwner);
         sections.renderQualities({

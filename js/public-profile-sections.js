@@ -592,7 +592,26 @@
     `;
   }
 
-  function renderVessels(vessels, tenders, refs, isOwner, onboardEntries, achievements) {
+  // v648: per-vessel role progression and "Confirmed by Master", read from
+  // the public sea time rows (capacity_served, testimonial_status).
+  function vesselRoleLine(vesselId, fallbackRole, seatimes) {
+    const roles = [];
+    (seatimes || [])
+      .filter((s) => s.vesselId === vesselId && String(s.capacityServed || "").trim())
+      .sort((a, b) => String(a.dateJoined || "").localeCompare(String(b.dateJoined || "")))
+      .forEach((s) => {
+        const role = String(s.capacityServed).trim();
+        if (roles[roles.length - 1]?.toLowerCase() !== role.toLowerCase()) roles.push(role);
+      });
+    if (roles.length > 1) return roles.join(" → ");
+    return roles[0] || fallbackRole;
+  }
+
+  function vesselHasMasterConfirmation(vesselId, seatimes) {
+    return (seatimes || []).some((s) => s.vesselId === vesselId && s.testimonialStatus === "Confirmed");
+  }
+
+  function renderVessels(vessels, tenders, refs, isOwner, onboardEntries, achievements, seatimes = []) {
     const vesselBox = document.getElementById("ppVesselSnippet");
     const section = document.getElementById("ppVesselSection");
     if (!vesselBox) return;
@@ -686,7 +705,8 @@
       const isCurrent = window.SeavData.isVesselOpenEnded(v);
       const isOpen = !!options.isOpen;
       const vesselColor = getPublicVesselColor(v.id, vessels || []);
-      const role = String(v.vessel_role || v.role || "").trim();
+      const role = vesselRoleLine(v.id, String(v.vessel_role || v.role || "").trim(), seatimes);
+      const masterConfirmed = vesselHasMasterConfirmation(v.id, seatimes);
 
       // Role is a free-text field ("Your rank or position on board"), so it
       // can be blank or long — dropped entirely when empty rather than
@@ -713,6 +733,7 @@
               <strong>${Seav.escapeHtml(v.name || "Unnamed Vessel")}</strong>
               ${metaLine ? `<small class="pp-vessel-summary-meta">${metaLine}</small>` : ""}
             </span>
+            ${masterConfirmed ? `<span class="pp-master-badge" title="Sea time on this vessel was confirmed by the Master through SEA-V">✓ Confirmed by Master</span>` : ""}
             <span class="vessel-current-badge vessel-history-summary-badge">${isCurrent ? "Current" : "Previous"}</span>
           </summary>
           <div class="vessel-history-collapsible-body pp-vessel-block">
@@ -1239,9 +1260,16 @@
     const section = document.getElementById("ppCertSection");
     if (!box || !section) return;
 
-    const saved = (certs || []).filter(
-      (cert) => isSavedCert(cert) && (cert.name || cert.code) && !isSuppressedAdditionalCert(cert)
-    );
+    // v648: the same certificate saved twice (same name or code, same
+    // expiry) shows once — scanned copies often created duplicates (v627).
+    const seenCerts = new Set();
+    const saved = (certs || []).filter((cert) => {
+      if (!(isSavedCert(cert) && (cert.name || cert.code) && !isSuppressedAdditionalCert(cert))) return false;
+      const key = [String(cert.code || cert.name || "").trim().toLowerCase(), cert.noExpiry ? "none" : String(cert.expiry || "")].join("|");
+      if (seenCerts.has(key)) return false;
+      seenCerts.add(key);
+      return true;
+    });
 
     if (!saved.length) {
       if (!isOwner) {

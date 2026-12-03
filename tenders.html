@@ -25,37 +25,36 @@
   ></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="/favicon.ico?v=647" sizes="any" />
-  <link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png?v=647" />
-  <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png?v=647" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png?v=647" />
+  <link rel="icon" href="/favicon.ico?v=648" sizes="any" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png?v=648" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png?v=648" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png?v=648" />
   <meta name="theme-color" content="#071019" />
 
   <title>SEA-V • Tenders</title>
 
-  <link rel="stylesheet" href="styles.css?v=647" />
+  <link rel="stylesheet" href="styles.css?v=648" />
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
-  <script src="js/seav-config.js?v=647"></script>
-  <script src="js/supabase.js?v=647"></script>
-  <script src="js/auth.js?v=647"></script>
-  <script src="js/feedback.js?v=647" defer></script>
-  <script src="js/core.js?v=647" defer></script>
-  <script src="js/seav-search.js?v=647" defer></script>
-  <script src="js/bug-reports.js?v=647" defer></script>
-  <script src="js/seav-upload.js?v=647" defer></script>
-  <script src="js/seav-data.js?v=647" defer></script>
-  <script src="js/seav-badges.js?v=647" defer></script>
-  <script src="js/api-core.js?v=647" defer></script>
-  <script src="js/api-mappers.js?v=647" defer></script>
-  <script src="js/api.js?v=647" defer></script>
-  <script src="js/state.js?v=647" defer></script>
-  <script src="js/seav-notifications.js?v=647" defer></script>
-  <script src="js/achievements-engine.js?v=647" defer></script>
-  <script src="js/badge-unlock.js?v=647" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous" defer></script>
-  <script src="js/seav-share.js?v=647" defer></script>
-  <script src="js/tenders.js?v=647" defer></script>
+  <script src="js/seav-config.js?v=648"></script>
+  <script src="js/supabase.js?v=648"></script>
+  <script src="js/auth.js?v=648"></script>
+  <script src="js/feedback.js?v=648" defer></script>
+  <script src="js/core.js?v=648" defer></script>
+  <script src="js/seav-search.js?v=648" defer></script>
+  <script src="js/bug-reports.js?v=648" defer></script>
+  <script src="js/seav-upload.js?v=648" defer></script>
+  <script src="js/seav-data.js?v=648" defer></script>
+  <script src="js/seav-badges.js?v=648" defer></script>
+  <script src="js/api-core.js?v=648" defer></script>
+  <script src="js/api-mappers.js?v=648" defer></script>
+  <script src="js/api.js?v=648" defer></script>
+  <script src="js/state.js?v=648" defer></script>
+  <script src="js/seav-notifications.js?v=648" defer></script>
+  <script src="js/achievements-engine.js?v=648" defer></script>
+  <script src="js/badge-unlock.js?v=648" defer></script>
+  <script src="js/seav-share.js?v=648" defer></script>
+  <script src="js/tenders.js?v=648" defer></script>
 </head>
 
 <body class="app-page" data-topbar="app" data-sidebar="app" data-shared-modals="true">
@@ -162,7 +161,7 @@
     <div class="modal-card modal-card--green">
 
       <div class="modal-head">
-        <h3>Add / edit tender</h3>
+        <h3>Add tender</h3>
         <button type="button" class="modal-x" data-close>&times;</button>
       </div>
 
@@ -202,56 +201,66 @@
           </select>
         </label>
 
-        <div class="modal-grid2">
-          <label>
-            Type
-            <input id="td_type" placeholder="RIB, chase boat, jet ski…" />
-          </label>
-
-          <label>
-            Make and model
-            <input id="td_model" placeholder="Manufacturer and model name" />
-          </label>
-        </div>
-
-        <div class="modal-grid2">
-          <label>
-            Length
-            <input id="td_length" placeholder="Length of the tender" />
-          </label>
-
-          <label>
-            Engine
-            <input id="td_engine" placeholder="Engine type or horsepower" />
-          </label>
-        </div>
-
         <label>
-          Capacity
-          <input id="td_capacity" placeholder="How many passengers it carries" />
+          Type
+          <input id="td_type" placeholder="RIB, chase boat, jet ski…" />
         </label>
 
-        <label>
-          Registration or hull number
-          <input id="td_reg" placeholder="Official registration if known" />
-        </label>
+        <!-- 2026-12-04: the rest folds away, same pattern as vessels.html
+             #vs_more_details. js/tenders.js opens it when an edited tender
+             has something saved in here. -->
+        <details class="modal-more-details" id="td_more_details">
+          <summary class="modal-more-details-summary">
+            More details
+            <span class="modal-more-details-hint">(make, size, photo)</span>
+          </summary>
 
-        <label>
-          Notes
-          <textarea id="td_desc" rows="3" placeholder="Any extra details about this tender"></textarea>
-        </label>
+          <div class="modal-more-details-body">
+            <label>
+              Make and model
+              <input id="td_model" placeholder="Manufacturer and model name" />
+            </label>
 
-        <label>Photo
-          <div class="profile-photo-field">
-            <div class="profile-photo-thumb" id="tdPhotoThumb" aria-label="Current tender photo"></div>
-            <div class="profile-photo-actions">
-              <button type="button" class="btn-ghost2" id="tdPhotoBtn">Choose photo</button>
-              <input type="file" id="td_photo" accept="image/*" hidden />
-              <p class="profile-photo-hint muted" id="tdPhotoHint">No photo uploaded yet</p>
-              <p class="profile-photo-format-note muted">Drag a photo onto the picture, or click Choose photo. JPEG or PNG, up to 5MB — HEIC converts automatically.</p>
+            <div class="modal-grid2">
+              <label>
+                Length
+                <input id="td_length" placeholder="Length of the tender" />
+              </label>
+
+              <label>
+                Engine
+                <input id="td_engine" placeholder="Engine type or horsepower" />
+              </label>
             </div>
+
+            <label>
+              Capacity
+              <input id="td_capacity" placeholder="How many passengers it carries" />
+            </label>
+
+            <label>
+              Registration or hull number
+              <input id="td_reg" placeholder="Official registration if known" />
+            </label>
+
+            <label>
+              Notes
+              <textarea id="td_desc" rows="3" placeholder="Any extra details about this tender"></textarea>
+            </label>
+
+            <label>Photo
+              <div class="profile-photo-field">
+                <div class="profile-photo-thumb" id="tdPhotoThumb" aria-label="Current tender photo"></div>
+                <div class="profile-photo-actions">
+                  <button type="button" class="btn-ghost2" id="tdPhotoBtn">Choose photo</button>
+                  <input type="file" id="td_photo" accept="image/*" hidden />
+                  <p class="profile-photo-hint muted" id="tdPhotoHint">No photo uploaded yet</p>
+                  <p class="profile-photo-format-note muted">Drag a photo onto the picture, or click Choose photo. JPEG or PNG, up to 5MB — HEIC converts automatically.</p>
+                </div>
+              </div>
+            </label>
           </div>
-        </label>
+        </details>
 
         <button class="btn-blue" type="submit">Save tender</button>
 

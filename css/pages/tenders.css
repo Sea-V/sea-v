@@ -347,3 +347,17 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 2026-12-04: empty state with its own Add button (opens #tenderModal,
+   wired in js/tenders.js because it is rendered after core.js). */
+#tendersGrid .tender-empty-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+#tendersGrid .tender-empty-state p {
+  margin: 0;
+}

@@ -57,7 +57,8 @@ const PUBLIC_TABLE_SAFE_COLUMNS = {
   seatimes: [
     "id", "user_id", "vessel_id", "flag", "gt", "capacity_served", "date_joined",
     "date_left", "actual_sea_service_days", "standby_service_days", "yard_service_days",
-    "watchkeeping_days", "verification_status", "created_at", "updated_at"
+    "watchkeeping_days", "verification_status", "created_at", "updated_at",
+    "testimonial_status"
   ].join(","),
   certificates: [
     "id", "user_id", "code", "name", "issue_date", "expiry_date", "status",
@@ -630,10 +631,30 @@ async function testCvDraftsPrivate(config) {
   return false;
 }
 
+// v648: published CVs are read only through get_public_cv (never the table),
+// and the testimonial blob stays private while its status is public.
+async function testPublishedCvPrivate(config) {
+  let ok = true;
+  const table = await restGet(config, "public_cvs", "select=user_id&limit=1");
+  if (table.status === 401 || table.status === 403) console.log(`✓ public_cvs table hidden from anon  ${table.status}  OK`);
+  else { console.log(`✗ public_cvs table readable by anon  ${table.status}  FAIL`); ok = false; }
+  const blob = await restGet(config, "seatimes", "select=testimonial&limit=1");
+  if (blob.status === 401 || blob.status === 403) console.log(`✓ seatimes.testimonial hidden from anon  ${blob.status}  OK`);
+  else { console.log(`✗ seatimes.testimonial readable by anon  ${blob.status}  FAIL`); ok = false; }
+  const res = await fetch(`${config.url}/rest/v1/rpc/get_public_cv`, {
+    method: "POST",
+    headers: { apikey: config.key, Authorization: `Bearer ${config.key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_user_id: "00000000-0000-0000-0000-000000000000" })
+  });
+  if (res.status === 200) console.log(`✓ get_public_cv callable by anon  200  OK`);
+  else { console.log(`✗ get_public_cv returned ${res.status}  FAIL`); ok = false; }
+  return ok;
+}
+
 // Private: the dashboard's "Since your last visit" (docs/schema-profile-last-visit.sql).
 async function testLastVisitPrivate(config) {
   let ok = true;
-  for (const column of ["last_visit_at", "crew101", "attention_cleared"]) {
+  for (const column of ["last_visit_at", "crew101", "attention_cleared", "crew_path", "languages"]) {
     const probe = await restGet(config, "profile", `select=${column}&limit=1`);
     if (probe.status === 401 || probe.status === 403) {
       console.log(`✓ profile.${column} hidden from anon  ${probe.status}  OK`);
@@ -1055,7 +1076,7 @@ async function main() {
     certificateColumnsSafe = await testCertificateColumns(config);
     columnDriftSafe = testPublicColumnDrift();
     statusGatesSafe = (await testPublicStatusGates(config)) && (await testPublicStorageReads(config));
-    cvDraftsSafe = (await testCvDraftsPrivate(config)) && (await testLastVisitPrivate(config)) && (await testCvReadLogPrivate(config));
+    cvDraftsSafe = (await testCvDraftsPrivate(config)) && (await testLastVisitPrivate(config)) && (await testCvReadLogPrivate(config)) && (await testPublishedCvPrivate(config));
   }
 
   if (step === "all") {

@@ -1104,12 +1104,47 @@ html body.app-page .dash-vessel-numbers {
   }
 }
 
+/* v648: Your CV runs the full width of the first row, slim. */
+.dash-panel--cv {
+  grid-column: 1 / -1;
+}
+
+.dash-panel--cv:empty {
+  display: none;
+}
+
+.dash-cv-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
 /* One column up to here. Narrower two-column cards ran Your records over itself and
    cropped the vessel photo down to under half its width. */
 @media (max-width: 1100px) {
   .dash-cards {
     grid-template-columns: minmax(0, 1fr);
     padding: var(--dash-cards-pad-phone);
+  }
+
+  /* v648 (audit): in one column, what needs doing comes before the vessel
+     photo, so a phone opens on Needs attention, not a picture. */
+  .dash-cards > * {
+    order: 3;
+  }
+
+  .dash-cards > .dash-panel--cv {
+    order: 1;
+  }
+
+  .dash-cards > .dash-stack {
+    order: 0;
+  }
+
+  .dash-cards > .dash-panel--vessel {
+    order: 2;
   }
 }
 

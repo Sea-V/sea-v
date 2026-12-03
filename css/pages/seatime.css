@@ -4,6 +4,20 @@
    Labels/titles: standard blue — same as other pages
 ========================================================= */
 
+/* 2026-12-04: quick-form and phone-card tokens. The modal sits outside
+   the shell (and is lifted onto the dashboard), so #seatimeModal gets
+   them too. Built from existing tokens. */
+.seatime-shell-card,
+#seatimeModal {
+  --st-field-error-color: var(--seav-danger-text);
+  --st-field-msg-size: var(--font-caption);
+  --st-day-total-color: var(--seav-note-color);
+  --st-card-label-color: var(--seav-field-label-color);
+  --st-card-label-size: var(--font-label);
+  --st-card-label-width: 92px;
+  --st-card-gap: 10px;
+}
+
 .seatime-shell-card {
   --seatime-accent: #829eff;
   --seatime-accent-soft: rgba(130, 158, 255, 0.14);
@@ -864,4 +878,146 @@
 
 .seatime-engine-block[hidden] {
   display: none;
+}
+
+/* =========================================================
+   2026-12-04: QUICK FORM (Add / edit sea time)
+   New vessel row, live day total, field-level errors.
+   "More details" reuses .modal-more-details (modals.css), as
+   on vessels.html.
+========================================================= */
+
+#seatimeModal .st-new-vessel {
+  display: grid;
+  gap: 6px;
+}
+
+#seatimeModal .st-new-vessel[hidden],
+#seatimeModal .st-day-total[hidden] {
+  display: none;
+}
+
+#seatimeModal .st-new-vessel .modal-date-hint {
+  margin: 0;
+}
+
+/* <p> so it reads at body size (typography.css); the colour is the
+   quiet note colour until the days don't fit the dates. */
+#seatimeModal .modal-form .st-day-total {
+  margin: -4px 0 0;
+  color: var(--st-day-total-color);
+}
+
+#seatimeModal .modal-form .st-day-total.is-over {
+  color: var(--st-field-error-color);
+}
+
+#seatimeModal .st-field-error:is(input, select, textarea),
+#seatimeModal .st-field-error select {
+  border-color: var(--st-field-error-color) !important;
+  box-shadow: 0 0 0 1px var(--st-field-error-color);
+}
+
+#seatimeModal .st-field-msg {
+  display: block;
+  margin-top: 4px;
+
+  color: var(--st-field-error-color);
+
+  font-size: var(--st-field-msg-size);
+  font-weight: var(--font-weight-body);
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* =========================================================
+   2026-12-04: PHONES — entries as stacked cards
+   Each cell on its own line, its column name (data-label, set in
+   js/seatime.js buildSeatimeRowHtml) before the value. Desktop
+   keeps the 1400px table and its sideways scroll.
+========================================================= */
+
+@media (max-width: 760px) {
+  .seatime-table-wrap table,
+  .seatime-table-wrap .seatime-table {
+    min-width: 0;
+  }
+
+  .seatime-table-wrap .seatime-table,
+  .seatime-table-wrap .seatime-table tbody,
+  .seatime-table-wrap .seatime-table tr,
+  .seatime-table-wrap .seatime-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .seatime-table-wrap .seatime-table thead {
+    display: none;
+  }
+
+  .seatime-table-wrap {
+    overflow-x: visible;
+  }
+
+  .seatime-table-wrap .seatime-table tbody tr {
+    padding: var(--st-card-gap) 14px;
+    border-bottom: 1px solid var(--surface-border);
+  }
+
+  .seatime-table-wrap .seatime-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  /* Block + an absolutely placed label (not a grid): a cell can hold
+     several nodes (value, <br>, port name), which a grid would split
+     into separate cells. */
+  .seatime-table-wrap .seatime-table tbody td {
+    position: relative;
+
+    padding: 6px 0 6px calc(var(--st-card-label-width) + 12px);
+    border-bottom: 0;
+
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .seatime-table-wrap .seatime-table tbody td[data-label]::before {
+    content: attr(data-label);
+
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: var(--st-card-label-width);
+
+    color: var(--st-card-label-color);
+
+    font-size: var(--st-card-label-size);
+    font-weight: var(--font-weight-title);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  /* The vessel name is the card's title: no label, full width. */
+  .seatime-table-wrap .seatime-table tbody td[data-label="Vessel"] {
+    padding-left: 0;
+    color: var(--seav-entity-name-color);
+    font-weight: var(--font-weight-title);
+  }
+
+  .seatime-table-wrap .seatime-table tbody td[data-label="Vessel"]::before {
+    content: none;
+  }
+
+  .seatime-table-wrap .seatime-table tbody td.seatime-actions-cell {
+    display: block;
+    width: 100%;
+    padding: var(--st-card-gap) 0 0;
+    text-align: left;
+  }
+
+  .seatime-table-wrap .seatime-status-cell {
+    justify-items: start;
+    align-items: flex-start;
+  }
 }

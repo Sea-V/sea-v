@@ -566,6 +566,17 @@
   async function ensureProfileRow(user, name = "") {
     if (!user?.id) return;
     if (profileBootstrapDone.has(user.id)) return;
+    // v648 (audit): once a tab has confirmed the row and its email, later
+    // page loads in that tab skip the round trip entirely.
+    const okKey = `seav_profile_row_ok:${user.id}:${user.email || ""}`;
+    try {
+      if (sessionStorage.getItem(okKey) === "1") {
+        profileBootstrapDone.add(user.id);
+        return;
+      }
+    } catch {
+      /* storage blocked: fall through to the check */
+    }
 
     const client = await waitForSupabase();
     const { data: sessionData } = await client.auth.getSession();
@@ -587,7 +598,7 @@
     // never touch `name` again.
     const { data: existing, error: fetchError } = await client
       .from("profile")
-      .select("id")
+      .select("id, email")
       .eq("id", profileId)
       .maybeSingle();
 
@@ -597,17 +608,23 @@
     }
 
     if (existing) {
-      const { error: updateError } = await client
-        .from("profile")
-        .update({ email, updated_at: updatedAt })
-        .eq("id", profileId);
+      // v648 (audit): write only when the email actually changed. This used
+      // to PATCH email + updated_at on every page load, which also made
+      // updated_at useless as evidence that a save landed.
+      if (String(existing.email || "") !== email) {
+        const { error: updateError } = await client
+          .from("profile")
+          .update({ email, updated_at: updatedAt })
+          .eq("id", profileId);
 
-      if (updateError) {
-        console.warn("[SEA-V] Profile email sync failed:", updateError);
-        throw updateError;
+        if (updateError) {
+          console.warn("[SEA-V] Profile email sync failed:", updateError);
+          throw updateError;
+        }
       }
 
       profileBootstrapDone.add(user.id);
+      try { sessionStorage.setItem(okKey, "1"); } catch { /* ignore */ }
       return;
     }
 
@@ -629,6 +646,7 @@
     }
 
     profileBootstrapDone.add(user.id);
+    try { sessionStorage.setItem(okKey, "1"); } catch { /* ignore */ }
   }
 
   function redirectToLogin() {

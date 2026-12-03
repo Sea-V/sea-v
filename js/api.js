@@ -131,7 +131,10 @@
     seatimes: [
       "id", "user_id", "vessel_id", "flag", "gt", "capacity_served", "date_joined",
       "date_left", "actual_sea_service_days", "standby_service_days", "yard_service_days",
-      "watchkeeping_days", "verification_status", "created_at", "updated_at"
+      "watchkeeping_days", "verification_status", "created_at", "updated_at",
+      // v648: the captain's answer only ("Confirmed"...), for the public
+      // "Confirmed by Master" mark. The testimonial blob stays private.
+      "testimonial_status"
     ].join(","),
     // No "attachment" here on purpose: the public profile never renders a
     // certificate file link (only expiry/issue metadata), and certificate
@@ -664,6 +667,10 @@ const OWNER_PROFILE_COLUMNS = [
   "public_theme",
   // v595: the public profile layout, same place.
   "public_layout",
+  // v648: private. The guide's "worked on a vessel before?" answer, and
+  // languages for the CV. docs/schema-published-cv-and-profile-extras.sql
+  "crew_path",
+  "languages",
   "created_at",
   "updated_at"
 ].join(",");
@@ -1549,6 +1556,67 @@ const SeavAPI = {
       if (error) throw error;
       window.SeavState?.updateProfile?.({ publicLayout: layout });
       return layout;
+    },
+
+    // v648: the guide's "Have you worked on a vessel before?" answer, saved
+    // on its own so the dashboard can tell experienced crew from green crew.
+    async saveCrewPath(path) {
+      if (!["yacht", "green"].includes(path)) throw new Error("Unknown path.");
+      const client = window.SeavSupabase;
+      const userId = await resolveAuthUserId();
+      if (!client || !userId) throw new Error("Sign in required.");
+      const { error } = await client.from("profile").update({ crew_path: path }).eq("user_id", userId);
+      if (error) throw error;
+      window.SeavState?.updateProfile?.({ crewPath: path });
+      return path;
+    },
+
+    // v648: the CV a crew member PUBLISHES for employers (public_cvs). `doc`
+    // is the rendered CV model, only what they chose to show. Visitors read
+    // it through get_public_cv, which returns nothing while the profile is
+    // private.
+    async fetchOwnPublishedCv() {
+      const client = window.SeavSupabase;
+      const userId = await resolveAuthUserId();
+      if (!client || !userId) return null;
+      const { data, error } = await client
+        .from("public_cvs")
+        .select("doc, published_at")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? { doc: data.doc, publishedAt: data.published_at } : null;
+    },
+
+    async publishCv(doc) {
+      const client = window.SeavSupabase;
+      const userId = await resolveAuthUserId();
+      if (!client || !userId || !doc) throw new Error("Sign in required.");
+      const publishedAt = new Date().toISOString();
+      const { error } = await client
+        .from("public_cvs")
+        .upsert({ user_id: userId, doc, published_at: publishedAt }, { onConflict: "user_id" });
+      if (error) throw error;
+      return publishedAt;
+    },
+
+    async unpublishCv() {
+      const client = window.SeavSupabase;
+      const userId = await resolveAuthUserId();
+      if (!client || !userId) throw new Error("Sign in required.");
+      const { error } = await client.from("public_cvs").delete().eq("user_id", userId);
+      if (error) throw error;
+      return true;
+    },
+
+    // Visitors (anon). userId comes from get_public_profile.
+    async getPublicCv(userId) {
+      const client = window.SeavPublicSupabase || window.SeavSupabase;
+      if (!client || !userId) return null;
+      const { data, error } = await client.rpc("get_public_cv", { p_user_id: String(userId) });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      return row?.doc ? { doc: row.doc, publishedAt: row.published_at } : null;
     },
 
     async saveExpiryReminders(on) {

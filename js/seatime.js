@@ -222,18 +222,18 @@
 
     return `
       <tr data-seatime-id="${Seav.escapeHtml(seatimeId)}">
-        <td>${Seav.escapeHtml(displayVesselName)}</td>
-        <td>${flagGt}</td>
-        <td>${Seav.escapeHtml(x.capacityServed || "—")}</td>
-        <td>${formatDatePretty(x.dateJoined)}${x.locationJoined ? `<br><small class="muted">${Seav.escapeHtml(x.locationJoined)}</small>` : ""}</td>
-        <td>${x.dateLeft ? formatDatePretty(x.dateLeft) : "Present"}${x.locationLeft ? `<br><small class="muted">${Seav.escapeHtml(x.locationLeft)}</small>` : ""}</td>
-        <td>${getSeatimeDayValue(x, "actualSeaServiceDays", "actualSea")}</td>
-        <td>${getSeatimeDayValue(x, "standbyServiceDays", "standby")}</td>
-        <td>${getSeatimeDayValue(x, "yardServiceDays", "yard")}</td>
-        <td>${getSeatimeDayValue(x, "watchkeepingDays", "watchkeeping")}</td>
-        <td>${total}${extrasLine(x)}</td>
-        <td><div class="seatime-status-cell"><span class="${Seav.escapeHtml(verificationDisplay.className)}">${Seav.escapeHtml(verificationDisplay.label)}</span>${window.SeavTestimonial?.statusHtml(x) || ""}</div></td>
-        <td>${attachCell}</td>
+        <td data-label="Vessel">${Seav.escapeHtml(displayVesselName)}</td>
+        <td data-label="Flag / GT">${flagGt}</td>
+        <td data-label="Capacity">${Seav.escapeHtml(x.capacityServed || "—")}</td>
+        <td data-label="Signed on">${formatDatePretty(x.dateJoined)}${x.locationJoined ? `<br><small class="muted">${Seav.escapeHtml(x.locationJoined)}</small>` : ""}</td>
+        <td data-label="Signed off">${x.dateLeft ? formatDatePretty(x.dateLeft) : "Present"}${x.locationLeft ? `<br><small class="muted">${Seav.escapeHtml(x.locationLeft)}</small>` : ""}</td>
+        <td data-label="Sea">${getSeatimeDayValue(x, "actualSeaServiceDays", "actualSea")}</td>
+        <td data-label="Standby">${getSeatimeDayValue(x, "standbyServiceDays", "standby")}</td>
+        <td data-label="Yard">${getSeatimeDayValue(x, "yardServiceDays", "yard")}</td>
+        <td data-label="Watch">${getSeatimeDayValue(x, "watchkeepingDays", "watchkeeping")}</td>
+        <td data-label="Total">${total}${extrasLine(x)}</td>
+        <td data-label="Status"><div class="seatime-status-cell"><span class="${Seav.escapeHtml(verificationDisplay.className)}">${Seav.escapeHtml(verificationDisplay.label)}</span>${window.SeavTestimonial?.statusHtml(x) || ""}</div></td>
+        <td data-label="SST file">${attachCell}</td>
         <td class="seatime-actions-cell">
           <button type="button" class="seav-row-menu-btn" id="stMenu-${Seav.escapeHtml(seatimeId)}" data-row-menu aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${Seav.escapeHtml(displayVesselName)}, ${Seav.escapeHtml(formatDatePretty(x.dateJoined))}">Actions</button>
           <template class="seav-row-menu-items">
@@ -297,7 +297,7 @@
         <div class="seatime-table-wrap">
           <div class="seatime-empty-state">
             <strong>No sea time yet</strong>
-            <span>Add each time you signed on a yacht: the dates, and how the days were spent.</span>
+            <span>Add each time you signed on a vessel: the dates, and how the days were spent.</span>
           </div>
         </div>
       `;
@@ -358,18 +358,256 @@
       ${vessels
         .map((v) => `<option value="${Seav.escapeHtml(v.id)}">${Seav.escapeHtml(v.name)}</option>`)
         .join("")}
+      <option value="${NEW_VESSEL_VALUE}">+ Add a new vessel…</option>
     `;
 
     if (currentValue) {
       select.value = currentValue;
     }
 
-    // Sea Time requires a vessel to submit (see readSeatimeForm validation) --
-    // with zero vessels on file the select is empty and the form can't be
-    // completed, so surface that plainly instead of letting the user hit a
-    // silent validation error after filling in everything else.
+    // Sea Time requires a vessel to submit. With none on file, say how to add
+    // one here (the "+ Add a new vessel…" option) instead of letting the user
+    // hit a validation error after filling in everything else.
     const notice = document.getElementById("stNoVesselNotice");
     if (notice) notice.hidden = vessels.length > 0;
+    syncNewVesselRow();
+  }
+
+  // "+ Add a new vessel…" in the vessel select: a name box appears, and the
+  // vessel is created on Save, just before the entry (createVesselFromForm).
+  const NEW_VESSEL_VALUE = "__new__";
+
+  function isAddingVessel() {
+    return document.getElementById("st_vessel")?.value === NEW_VESSEL_VALUE;
+  }
+
+  function syncNewVesselRow() {
+    const row = document.getElementById("stNewVesselRow");
+    if (row) row.hidden = !isAddingVessel();
+  }
+
+  // The IMO box takes "IMO or official number": a 7-digit IMO goes to the
+  // vessel's IMO field, anything else to its official number.
+  function splitImoOrOfficial(value) {
+    const text = String(value || "").trim();
+    const imo = text.match(/^(?:IMO\s*)?(\d{7})$/i);
+    return imo ? { imo: imo[1], official_number: "" } : { imo: "", official_number: text };
+  }
+
+  // Same payload shape as js/vessels.js's submit (vesselData), with only the
+  // fields this form knows. Throws if the save fails.
+  async function createVesselFromForm(formData) {
+    const vesselData = {
+      id: createId("vessel"),
+      name: formData.newVesselName,
+      flag: formData.flag,
+      gt: formData.gt,
+      ...splitImoOrOfficial(formData.imoOfficialNumber),
+      vessel_role: formData.capacityServed,
+      from: formData.dateJoined,
+      to: formData.dateLeft,
+      photo: null,
+      sea_attachment: null,
+      sea_addendums: [],
+      directory_id: ""
+    };
+
+    // The directory is a help, never a gate (as in vessels.js).
+    try {
+      vesselData.directory_id = await SeavAPI.resolveVesselDirectory(vesselData);
+    } catch (err) {
+      console.warn("[SEA-V] Yacht directory link failed:", err);
+    }
+
+    await SeavAPI.upsertItemById(KEYS.VESSELS, vesselData);
+    return vesselData;
+  }
+
+  // Once the vessel exists, point the select at it, so a failed entry save
+  // and a retry can't create the vessel twice.
+  function selectCreatedVessel(vessel) {
+    populateSeattimeVesselOptions();
+    const select = document.getElementById("st_vessel");
+    if (!select) return;
+    if (![...select.options].some((o) => o.value === vessel.id)) {
+      const opt = document.createElement("option");
+      opt.value = vessel.id;
+      opt.textContent = vessel.name;
+      select.insertBefore(opt, select.options[1] || null);
+    }
+    select.value = vessel.id;
+    const nameInput = document.getElementById("st_new_vessel_name");
+    if (nameInput) nameInput.value = "";
+    syncNewVesselRow();
+  }
+
+  // ---- Live day total (under the day fields) ----------------------------
+
+  function signedOnDaysFromForm() {
+    const joined = Seav.readDateTriplet("st_date_joined");
+    if (!joined) return null;
+    const left = isStillOnboard()
+      ? new Date().toISOString().slice(0, 10)
+      : Seav.readDateTriplet("st_date_left");
+    if (!left) return null;
+    const days = Math.round((new Date(left) - new Date(joined)) / 86400000) + 1;
+    return days > 0 ? days : null;
+  }
+
+  function renderDayTotal() {
+    const line = document.getElementById("stDayTotal");
+    if (!line) return;
+    const sea = toNumber(document.getElementById("st_actual_sea")?.value);
+    const standby = toNumber(document.getElementById("st_standby")?.value);
+    const yard = toNumber(document.getElementById("st_yard")?.value);
+    const signedOn = signedOnDaysFromForm();
+
+    if (signedOn == null && !sea && !standby && !yard) {
+      line.hidden = true;
+      line.textContent = "";
+      line.classList.remove("is-over");
+      return;
+    }
+
+    const parts = [];
+    if (signedOn != null) parts.push(`${signedOn.toLocaleString("en-GB")} day${signedOn === 1 ? "" : "s"} signed on`);
+    parts.push(`${sea} sea`, `${standby} standby`, `${yard} yard`);
+    const over = signedOn != null && sea + standby + yard > signedOn;
+    if (over) parts.push("too many days");
+    line.textContent = parts.join(" · ");
+    line.classList.toggle("is-over", over);
+    line.hidden = false;
+  }
+
+  // ---- Field-level errors -------------------------------------------------
+  // Every failed check still shows its toast; it also marks the field(s),
+  // puts a short line under the last one, and moves focus to the first.
+
+  let errorGroupSeq = 0;
+
+  function fieldEl(id) {
+    // Date triplets: mark the .modal-date-group that core.js mountDateFields
+    // renders in place of the data-date-field mount (the mount itself is gone).
+    return (
+      document.getElementById(`${id}_year`)?.closest(".modal-date-group") ||
+      document.getElementById(id)
+    );
+  }
+
+  function clearFieldErrorGroup(group) {
+    const form = document.getElementById("seatimeForm");
+    if (!form) return;
+    form.querySelectorAll(`[data-st-error-group="${group}"]`).forEach((el) => {
+      if (el.classList.contains("st-field-msg")) {
+        el.remove();
+        return;
+      }
+      el.classList.remove("st-field-error");
+      el.removeAttribute("aria-invalid");
+      el.removeAttribute("data-st-error-group");
+      el.querySelectorAll("select").forEach((s) => s.removeAttribute("aria-invalid"));
+    });
+  }
+
+  function clearAllFieldErrors() {
+    const form = document.getElementById("seatimeForm");
+    if (!form) return;
+    const groups = new Set(
+      [...form.querySelectorAll("[data-st-error-group]")].map((el) => el.dataset.stErrorGroup)
+    );
+    groups.forEach(clearFieldErrorGroup);
+  }
+
+  // Inside a date wrapper (a sibling would become its own grid cell);
+  // straight after an input or select otherwise (they sit in a <label>).
+  function attachFieldMsg(el, msg) {
+    if (el.matches(".modal-date-group")) el.appendChild(msg);
+    else el.insertAdjacentElement("afterend", msg);
+  }
+
+  function markFieldError(ids, message) {
+    clearAllFieldErrors();
+    const els = (Array.isArray(ids) ? ids : [ids]).map(fieldEl).filter(Boolean);
+    if (!els.length) return;
+    const group = String(++errorGroupSeq);
+
+    els.forEach((el) => {
+      el.classList.add("st-field-error");
+      el.setAttribute("aria-invalid", "true");
+      el.dataset.stErrorGroup = group;
+      if (el.matches(".modal-date-group")) {
+        el.querySelectorAll("select").forEach((s) => s.setAttribute("aria-invalid", "true"));
+      }
+      const details = el.closest("details");
+      if (details) details.open = true;
+    });
+
+    if (message) {
+      const msg = document.createElement("small");
+      msg.className = "st-field-msg";
+      msg.dataset.stErrorGroup = group;
+      msg.textContent = message;
+      attachFieldMsg(els[els.length - 1], msg);
+    }
+
+    const first = els[0];
+    const focusTarget = first.matches("input, select, textarea") ? first : first.querySelector("select, input");
+    first.scrollIntoView({ block: "center", behavior: "smooth" });
+    focusTarget?.focus({ preventScroll: true });
+  }
+
+  function initFieldErrorClearing(form) {
+    const clear = (e) => {
+      const target = e.target;
+      if (!target?.closest) return;
+      const marked = target.closest("[data-st-error-group]");
+      if (marked) clearFieldErrorGroup(marked.dataset.stErrorGroup);
+      // "I'm still onboard" answers a missing sign-off date.
+      if (target.id === "st_current") {
+        const left = fieldEl("st_date_left");
+        if (left?.dataset.stErrorGroup) clearFieldErrorGroup(left.dataset.stErrorGroup);
+      }
+    };
+    form.addEventListener("input", clear);
+    form.addEventListener("change", clear);
+  }
+
+  // ---- More details -------------------------------------------------------
+
+  // Open "More details" when an edited entry has something saved in there.
+  // Flag / GT / IMO that only repeat the vessel's own values don't count:
+  // the form copies those from the vessel.
+  function entryHasMoreDetails(entry) {
+    const vessel = getVesselById(entry.vesselId);
+    const differs = (value, vesselValue) => {
+      const text = String(value || "").trim();
+      return !!text && text !== String(vesselValue || "").trim();
+    };
+    return (
+      differs(entry.flag, vessel?.flag) ||
+      differs(entry.gt, vessel?.gt) ||
+      differs(entry.imoOfficialNumber, vessel?.imoOfficialNumber || vessel?.imo) ||
+      !!String(entry.locationJoined || "").trim() ||
+      !!String(entry.locationLeft || "").trim() ||
+      entry.ownerGuestDays != null ||
+      entry.nauticalMiles != null ||
+      entry.verificationStatus === "Pending Verification" ||
+      !!String(entry.notes || "").trim() ||
+      !!entry.engineWatchFullCharge ||
+      hasSeatimeAttachment(entry.attachment)
+    );
+  }
+
+  function setMoreDetailsOpen(open) {
+    const details = document.getElementById("st_more_details");
+    if (details) details.open = !!open;
+  }
+
+  function syncModalTitle() {
+    const title = document.querySelector("#seatimeModal .modal-head h3");
+    if (!title) return;
+    const editing = !!document.getElementById("st_edit_index")?.value;
+    title.textContent = editing ? "Edit sea time" : "Add sea time";
   }
 
   function csvEscape(value) {
@@ -513,6 +751,7 @@
     const wrap = document.getElementById("st_left_wrap");
     if (wrap) wrap.hidden = !!on;
     if (on) Seav.clearDateTriplet("st_date_left");
+    renderDayTotal();
   }
 
   function fillSeatimeForm(entry) {
@@ -561,6 +800,11 @@
     const editId = document.getElementById("st_edit_index");
     if (editId) editId.value = entry.id || "";
 
+    clearAllFieldErrors();
+    setMoreDetailsOpen(entryHasMoreDetails(entry));
+    syncModalTitle();
+    renderDayTotal();
+
     if (window.SeavModals?.openModal) {
       window.SeavModals.openModal("seatimeModal");
     }
@@ -607,6 +851,18 @@
     syncEngineBlock();
 
     populateSeattimeVesselOptions();
+
+    // No vessels yet: start on "+ Add a new vessel…" so the name box shows.
+    const vesselSelect = document.getElementById("st_vessel");
+    if (vesselSelect && !getVessels().length) {
+      vesselSelect.value = NEW_VESSEL_VALUE;
+      syncNewVesselRow();
+    }
+
+    clearAllFieldErrors();
+    setMoreDetailsOpen(false);
+    syncModalTitle();
+    renderDayTotal();
   }
 
   function applyVesselDefaultsToForm(vesselId) {
@@ -631,9 +887,15 @@
   function readSeatimeForm() {
     const vesselValue = document.getElementById("st_vessel")?.value || "";
 
+    const addingVessel = vesselValue === NEW_VESSEL_VALUE;
+
     return {
       id: document.getElementById("st_edit_index")?.value || "",
-      vesselId: vesselValue,
+      vesselId: addingVessel ? "" : vesselValue,
+      addingVessel,
+      newVesselName: addingVessel
+        ? document.getElementById("st_new_vessel_name")?.value.trim() || ""
+        : "",
       flag: document.getElementById("st_flag")?.value.trim() || "",
       gt: document.getElementById("st_gt")?.value.trim() || "",
       imoOfficialNumber: document.getElementById("st_imo")?.value.trim() || "",
@@ -750,7 +1012,12 @@
 
     if (vesselSelect) {
       vesselSelect.addEventListener("change", () => {
-        applyVesselDefaultsToForm(vesselSelect.value);
+        syncNewVesselRow();
+        if (isAddingVessel()) {
+          document.getElementById("st_new_vessel_name")?.focus();
+        } else {
+          applyVesselDefaultsToForm(vesselSelect.value);
+        }
         syncEngineBlock();
       });
     }
@@ -758,28 +1025,74 @@
     document.getElementById("st_current")?.addEventListener("change", (e) => setStillOnboard(e.target.checked));
 
     if (seatimeForm) {
+      initFieldErrorClearing(seatimeForm);
+      // Live total: day boxes and the date selects.
+      const dayIds = new Set(["st_actual_sea", "st_standby", "st_yard"]);
+      const onDayInput = (e) => {
+        const t = e.target;
+        if (dayIds.has(t.id) || /^st_date_(joined|left)_/.test(t.id || "")) {
+          renderDayTotal();
+        }
+      };
+      seatimeForm.addEventListener("input", onDayInput);
+      seatimeForm.addEventListener("change", onDayInput);
+    }
+
+    // The header "Add" button opens the modal through core.js. If the form
+    // still holds an entry from an earlier Edit, start clean, so "Add" can't
+    // save over that entry. Delegated, so a later button works too.
+    document.addEventListener("click", (e) => {
+      const opener = e.target.closest?.('[data-open="seatimeModal"]');
+      if (!opener) return;
+      const form = document.getElementById("seatimeForm");
+      if (form && document.getElementById("st_edit_index")?.value) resetSeatimeForm(form);
+      syncModalTitle();
+    });
+
+    if (seatimeForm) {
       seatimeForm.addEventListener("submit", async (e) => {
         e.preventDefault();
 
         const formData = readSeatimeForm();
 
-        if (
-          !formData.vesselId ||
-          !formData.capacityServed ||
-          !formData.dateJoined ||
-          (!formData.dateLeft && !formData.stillOnboard)
-        ) {
+        // Mark every missing required field; focus the first.
+        const missing = [];
+        if (formData.addingVessel && !formData.newVesselName) missing.push(["st_new_vessel_name", "Add the vessel's name."]);
+        else if (!formData.vesselId && !formData.addingVessel) missing.push(["st_vessel", "Choose the vessel."]);
+        if (!formData.capacityServed) missing.push(["st_role", "Choose your position."]);
+        if (!formData.dateJoined) missing.push(["st_date_joined", "Add the date you signed on."]);
+        if (!formData.dateLeft && !formData.stillOnboard) {
+          missing.push(["st_date_left", "Add the date you signed off, or tick \"I'm still onboard\"."]);
+        }
+
+        if (missing.length) {
           Seav.notify(
             "error",
             "Add the details",
             "Add the vessel, your position, and the dates you joined and left (or tick \"I'm still onboard\")."
           );
+          markFieldError(missing[0][0], missing[0][1]);
+          // The other missing fields get the mark too, each with its own line.
+          missing.slice(1).forEach(([id, message]) => {
+            const el = fieldEl(id);
+            if (!el) return;
+            el.classList.add("st-field-error");
+            el.setAttribute("aria-invalid", "true");
+            const group = `m${id}`;
+            el.dataset.stErrorGroup = group;
+            const msg = document.createElement("small");
+            msg.className = "st-field-msg";
+            msg.dataset.stErrorGroup = group;
+            msg.textContent = message;
+            attachFieldMsg(el, msg);
+          });
           return;
         }
 
         const todayIso = new Date().toISOString().slice(0, 10);
         if (formData.stillOnboard && formData.dateJoined > todayIso) {
           Seav.notify("error", "Check the dates", "You can't be onboard now from a date that hasn't come yet.");
+          markFieldError("st_date_joined", "This date hasn't come yet.");
           return;
         }
         // An open entry counts up to today in every check below.
@@ -791,6 +1104,7 @@
             "Check the dates",
             "The date you left can't be before the date you joined."
           );
+          markFieldError("st_date_left", "This is before the date you signed on.");
           return;
         }
 
@@ -804,6 +1118,7 @@
             "Check watchkeeping days",
             `Watchkeeping days (${formData.watchkeepingDays}) are sea days spent on watch, so they can't be more than your actual sea days (${formData.actualSeaServiceDays}).`
           );
+          markFieldError("st_watchkeeping", `Can't be more than your ${formData.actualSeaServiceDays} sea days.`);
           return;
         }
 
@@ -817,6 +1132,7 @@
             "Check owner / guest days",
             `Owner / guest days (${formData.ownerGuestDays}) can't be more than the ${signedOn} days you were signed on.`
           );
+          markFieldError("st_owner_guest", `Can't be more than the ${signedOn} days you were signed on.`);
           return;
         }
 
@@ -825,6 +1141,10 @@
             "error",
             "Too many days for these dates",
             `Sea, standby and yard days add up to ${loggedDays}, but you were signed on for ${signedOn} days. Check the numbers or the dates.`
+          );
+          markFieldError(
+            ["st_actual_sea", "st_standby", "st_yard"],
+            `These add up to ${loggedDays}, but you were signed on for ${signedOn} days.`
           );
           return;
         }
@@ -848,6 +1168,10 @@
             "Dates overlap another entry",
             `These dates overlap your ${getDisplayVesselName(clash)} entry (${formatDatePretty(clash.dateJoined)} – ${clash.dateLeft ? formatDatePretty(clash.dateLeft) : "Present"}). You can only be signed on one vessel at a time; one shared changeover day is fine.`
           );
+          markFieldError(
+            formData.stillOnboard ? ["st_date_joined"] : ["st_date_joined", "st_date_left"],
+            `Overlaps your ${getDisplayVesselName(clash)} entry.`
+          );
           return;
         }
 
@@ -856,6 +1180,22 @@
           : null;
 
         await Seav.withSaving(async () => {
+        // "+ Add a new vessel…": create the vessel first. If that fails,
+        // stop here and save nothing.
+        if (formData.addingVessel) {
+          let created;
+          try {
+            created = await createVesselFromForm(formData);
+          } catch (err) {
+            console.error("[SEA-V] Vessel save failed:", err);
+            Seav.notify("error", "Vessel not saved", "Check your connection and try again. Your sea time hasn't been saved yet.");
+            markFieldError("st_new_vessel_name", "This vessel couldn't be saved.");
+            return;
+          }
+          formData.vesselId = created.id;
+          selectCreatedVessel(created);
+        }
+
         const seatimeId = formData.id || createId("seatime");
 
         const attachment = await buildSeatimeAttachment(
@@ -933,12 +1273,17 @@
 
       const seatimeId = delBtn.getAttribute("data-del-seatime-id");
       const entry = getSeatimes().find((item) => item.id === seatimeId);
-      const vesselName = entry ? getDisplayVesselName(entry) : "this sea service entry";
+      const vesselName = entry ? getDisplayVesselName(entry) : "—";
+      // Name the entry, not just the vessel: one vessel can have several.
+      const period = entry?.dateJoined
+        ? `${formatDatePretty(entry.dateJoined)} – ${entry.dateLeft ? formatDatePretty(entry.dateLeft) : "Present"}`
+        : "";
+      const named = vesselName !== "—" ? `your ${vesselName} sea time` : "this sea time entry";
 
       if (
         !Seav.confirmDelete({
-          itemName: vesselName !== "—" ? vesselName : "",
-          itemLabel: "sea service entry"
+          itemLabel: "sea time entry",
+          message: `Delete ${named}${period ? `, ${period}` : ""}?\n\nThis can't be undone.`
         })
       ) {
         return;

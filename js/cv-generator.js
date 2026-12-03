@@ -200,6 +200,7 @@
     preview.innerHTML = window.SeavCvEngine.renderCvHtml(documentModel);
     renderCvQrCode(documentModel.qrUrl);
     updateQrHint(source);
+    updatePublishUi();
   }
 
   function renderVesselEditor(source) {
@@ -274,7 +275,8 @@
     hobbies: "showHobbies",
     countries: "showNavigation",
     qualities: "showQualities",
-    land: "showLand"
+    land: "showLand",
+    seaService: "showSeaService"
   };
 
   // Empty groups point to the page that fills them (Jack 2026-10-03: most
@@ -309,8 +311,27 @@
       text: "No land-based roles yet. Work ashore — hospitality, trades, outdoor work — shows how you work.",
       href: "land-experience.html",
       cta: "Add a role"
+    },
+    seaService: {
+      text: "No sea time yet. Each entry on your Sea Time page becomes a row in this table.",
+      href: "seatime.html",
+      cta: "Log your sea time"
     }
   };
+
+  const LANGUAGES_ADD = {
+    text: "No languages on your profile yet.",
+    href: "profile.html#languages",
+    cta: "Add languages"
+  };
+
+  function renderLanguagesPrompt(source) {
+    const box = document.getElementById("cvLanguagesMissing");
+    if (!box) return;
+    const empty = !String(source.profile?.languages || "").trim();
+    box.hidden = !empty;
+    box.innerHTML = empty ? renderAddPrompt(LANGUAGES_ADD, "div") : "";
+  }
 
   const VESSEL_ADD = {
     text: "No vessels yet. Each vessel you add becomes an experience entry on your CV.",
@@ -419,7 +440,7 @@
     };
     const sections = { ...window.SeavCvEngine.getDefaultSections(), ...(draft.sections || {}) };
 
-    const personalKeys = ["showContact", "showDob", "showNationality", "showAvailability"];
+    const personalKeys = ["showContact", "showDob", "showNationality", "showAvailability", "showLanguages"];
     set("personal", `${personalKeys.filter((k) => sections[k] !== false).length} of ${personalKeys.length}`);
 
     const vesselTotal = source.vessels.length;
@@ -447,6 +468,7 @@
     set("extras", `${extras} of 2`);
 
     renderPersonalMissing(source);
+    renderLanguagesPrompt(source);
   }
 
   function setChoice(group, id, value) {
@@ -759,13 +781,15 @@
     }
 
     if (printBtn) {
-      printBtn.addEventListener("click", () => {
-        draft = window.SeavCvEngine.saveDraft(draft);
-        document.body.classList.add("cvgen-printing");
-        window.print();
-        window.setTimeout(() => document.body.classList.remove("cvgen-printing"), 500);
-      });
+      printBtn.addEventListener("click", () => printCv(printBtn));
     }
+
+    const publishBtn = document.getElementById("btnPublishCv");
+    const updateBtn = document.getElementById("btnUpdatePublishedCv");
+    const removeBtn = document.getElementById("btnUnpublishCv");
+    if (publishBtn) publishBtn.addEventListener("click", () => publishCurrentCv());
+    if (updateBtn) updateBtn.addEventListener("click", () => publishCurrentCv());
+    if (removeBtn) removeBtn.addEventListener("click", () => unpublishCurrentCv());
 
     if (docxBtn) {
       docxBtn.addEventListener("click", async () => {
@@ -845,6 +869,237 @@
         renderVesselEditor(source);
         renderPreview();
       });
+    }
+  }
+
+  /* ---- Save as PDF (audit 2026-12) ------------------------------------
+     window.print() used to fire straight away, so a photo still loading
+     printed as a blank box. Now every image in the preview is loaded and
+     decoded first (capped at PRINT_IMAGE_TIMEOUT_MS so a dead link can
+     never block printing), and the page title is "<First>-<Last>-CV"
+     while the dialog is open: browsers use it as the PDF file name. */
+  const PRINT_IMAGE_TIMEOUT_MS = 4000;
+
+  function waitForImage(img) {
+    if (img.complete) {
+      if (!img.naturalWidth) return Promise.resolve();
+      return typeof img.decode === "function" ? img.decode().catch(() => {}) : Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      img.addEventListener("load", resolve, { once: true });
+      img.addEventListener("error", resolve, { once: true });
+    }).then(() => (typeof img.decode === "function" && img.naturalWidth ? img.decode().catch(() => {}) : undefined));
+  }
+
+  function waitForPreviewImages(root, timeoutMs = PRINT_IMAGE_TIMEOUT_MS) {
+    const images = root ? Array.from(root.querySelectorAll("img")) : [];
+    if (!images.length) return Promise.resolve();
+    // Lazy images would never load off screen; ask for them now.
+    images.forEach((img) => {
+      if (img.loading === "lazy") img.loading = "eager";
+    });
+    return Promise.race([
+      Promise.all(images.map(waitForImage)),
+      new Promise((resolve) => window.setTimeout(resolve, timeoutMs))
+    ]);
+  }
+
+  function cvFileTitle(profile) {
+    const words = String(profile?.name || "")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^A-Za-z0-9' -]/g, " ")
+      .replace(/'/g, "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!words.length) return "SEA-V-CV";
+    const parts = words.length > 1 ? [words[0], words[words.length - 1]] : [words[0]];
+    return `${parts.join("-")}-CV`;
+  }
+
+  let printing = false;
+
+  async function printCv(button) {
+    if (printing) return;
+    printing = true;
+    draft = window.SeavCvEngine.saveDraft(draft);
+    const originalLabel = button?.textContent;
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Preparing…";
+    }
+    try {
+      await waitForPreviewImages(document.getElementById("cvPreview"));
+    } catch {
+      // Never block printing on an image.
+    }
+    if (button) {
+      button.disabled = false;
+      button.textContent = originalLabel;
+    }
+
+    const previousTitle = document.title;
+    let restored = false;
+    const restore = () => {
+      if (restored) return;
+      restored = true;
+      document.title = previousTitle;
+      document.body.classList.remove("cvgen-printing");
+      window.removeEventListener("afterprint", restore);
+      printing = false;
+    };
+    document.title = cvFileTitle(getSource().profile);
+    document.body.classList.add("cvgen-printing");
+    window.addEventListener("afterprint", restore);
+    window.print();
+    // print() blocks until the dialog closes in most browsers; where it
+    // does not (and afterprint never fires), restore shortly after.
+    window.setTimeout(restore, 1000);
+  }
+
+  /* ---- Publish to my public profile (audit 2026-12) --------------------
+     The crew member publishes ONE CV (public_cvs). What is published is
+     the doc the preview renders, run through buildPublishedDoc (fields
+     copied by name, photo and referee emails dropped). The status line
+     compares it with the current draft to offer "Update published CV". */
+  let published = null; // { doc, publishedAt } | null
+  let publishStatus = "loading"; // loading | ready | error
+  let publishBusy = false;
+
+  function currentPublishedDoc() {
+    const doc = window.SeavCvEngine.buildCvDocument(getSource(), draft);
+    return window.SeavCvEngine.buildPublishedDoc(doc);
+  }
+
+  function formatPublishedDate(iso) {
+    const date = new Date(iso || "");
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  function updatePublishUi() {
+    const status = document.getElementById("cvPublishStatus");
+    const publishBtn = document.getElementById("btnPublishCv");
+    const updateBtn = document.getElementById("btnUpdatePublishedCv");
+    const removeBtn = document.getElementById("btnUnpublishCv");
+    if (!status) return;
+
+    const isPublished = !!published;
+    const differs =
+      isPublished && draft
+        ? window.SeavCvEngine.stableStringify(currentPublishedDoc()) !==
+          window.SeavCvEngine.stableStringify(published.doc)
+        : false;
+    const profileOff = window.SeavState?.profile?.publicEnabled === false;
+
+    let text;
+    if (publishStatus === "loading") text = "Checking publish status…";
+    else if (publishStatus === "error") text = "Couldn't check publish status";
+    else if (!isPublished) text = "Not published";
+    else {
+      const date = formatPublishedDate(published.publishedAt);
+      text = `Published${date ? ` · ${date}` : ""}, employers can download it from your public profile`;
+      if (differs) text += ". Your CV has changed since then";
+    }
+    if (profileOff && publishStatus !== "loading") {
+      text += ". Your public profile is off, so employers can't see it yet";
+    }
+    status.textContent = text;
+    status.closest(".cvgen-publish")?.classList.toggle("is-published", isPublished);
+
+    const showPublish = publishStatus !== "loading" && !isPublished;
+    if (publishBtn) {
+      publishBtn.hidden = !showPublish && publishStatus !== "error";
+      publishBtn.disabled = publishBusy;
+    }
+    if (updateBtn) {
+      updateBtn.hidden = !(isPublished && differs);
+      updateBtn.disabled = publishBusy;
+    }
+    if (removeBtn) {
+      removeBtn.hidden = !isPublished;
+      removeBtn.disabled = publishBusy;
+    }
+  }
+
+  async function loadPublishStatus() {
+    if (typeof window.SeavAPI?.fetchOwnPublishedCv !== "function") {
+      publishStatus = "error";
+      updatePublishUi();
+      return;
+    }
+    try {
+      published = await window.SeavAPI.fetchOwnPublishedCv();
+      publishStatus = "ready";
+    } catch (err) {
+      console.warn("[SEA-V] CV publish status check failed:", err);
+      publishStatus = "error";
+    }
+    updatePublishUi();
+  }
+
+  function publishErrorText(err) {
+    return window.SeavFeedback?.formatActionError
+      ? window.SeavFeedback.formatActionError(err)
+      : "That didn't save. Check your connection and try again.";
+  }
+
+  async function publishCurrentCv() {
+    if (publishBusy || !draft) return;
+    if (typeof window.SeavAPI?.publishCv !== "function") return;
+    const firstTime = !published;
+    if (firstTime) {
+      const sections = { ...window.SeavCvEngine.getDefaultSections(), ...(draft.sections || {}) };
+      const contactLine = sections.showContact
+        ? "Your phone number and email address ARE included, because Contact details are switched on (Personal info)."
+        : "Your phone number and email address are left off, because Contact details are switched off.";
+      const ok = window.confirm(
+        "Publish this CV to your public profile?\n\n" +
+          "Anyone who can see your public profile will be able to open and download it, exactly as it looks here. " +
+          `${contactLine}\n\n` +
+          "Your photo is the one on your public profile. Referee email addresses are never published.\n\n" +
+          "You can update or remove it at any time."
+      );
+      if (!ok) return;
+    }
+    publishBusy = true;
+    updatePublishUi();
+    try {
+      draft = window.SeavCvEngine.saveDraft(draft);
+      const doc = currentPublishedDoc();
+      const publishedAt = await window.SeavAPI.publishCv(doc);
+      published = { doc, publishedAt };
+      publishStatus = "ready";
+      Seav.notify("success", firstTime ? "CV published" : "Published CV updated");
+    } catch (err) {
+      console.warn("[SEA-V] CV publish failed:", err);
+      Seav.notify("error", "CV not published", publishErrorText(err));
+    } finally {
+      publishBusy = false;
+      updatePublishUi();
+    }
+  }
+
+  async function unpublishCurrentCv() {
+    if (publishBusy || !published) return;
+    if (typeof window.SeavAPI?.unpublishCv !== "function") return;
+    const ok = window.confirm(
+      "Remove your CV from your public profile?\n\nEmployers will no longer be able to download it. Your CV here stays as it is."
+    );
+    if (!ok) return;
+    publishBusy = true;
+    updatePublishUi();
+    try {
+      await window.SeavAPI.unpublishCv();
+      published = null;
+      Seav.notify("success", "CV removed from your public profile");
+    } catch (err) {
+      console.warn("[SEA-V] CV unpublish failed:", err);
+      Seav.notify("error", "CV not removed", publishErrorText(err));
+    } finally {
+      publishBusy = false;
+      updatePublishUi();
     }
   }
 
@@ -969,6 +1224,7 @@
     ensureDraft();
     refreshUi();
     loadDraftFromAccount();
+    loadPublishStatus();
 
     // Records arriving in the background (state.js loads other pages' data
     // just after load) are NOT the crew member editing: sync quietly to this

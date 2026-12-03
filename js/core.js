@@ -339,6 +339,7 @@ const app = {
 
   function renderAppTopbar() {
     return `
+      <a class="seav-skip-link" href="#seavMain">Skip to content</a>
       <header class="topbar app-topbar">
         <div class="topbar-inner">
           <nav class="nav-left" aria-label="Quick links">
@@ -508,6 +509,7 @@ const app = {
   const iconPublicProfile = `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M4 12h16M12 4c2.2 2.8 3.2 5.7 3.2 8s-1 5.2-3.2 8M12 4c-2.2 2.8-3.2 5.7-3.2 8s1 5.2 3.2 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
   const iconCrew101 = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 7c-2-1.6-4.5-2-8-2v12c3.5 0 6 .4 8 2 2-1.6 4.5-2 8-2V5c-3.5 0-6 .4-8 2ZM12 7v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const iconLandExperience = `<svg viewBox="0 0 24 24" fill="none"><rect x="5" y="9.5" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M9 9.5V7.3A1.8 1.8 0 0 1 10.8 5.5h2.4A1.8 1.8 0 0 1 15 7.3v2.2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 13.5h14" stroke="currentColor" stroke-width="1.8"/></svg>`;
+  const iconUpload = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 15V5M8 9l4-4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 14v4a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
   const iconLogout = `<svg viewBox="0 0 24 24" fill="none"><path d="M10 6H7.5A1.5 1.5 0 0 0 6 7.5v9A1.5 1.5 0 0 0 7.5 18H10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13 8.5 16.5 12 13 15.5M9.5 12h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
   // Reuse the same sidebar-nav icon set elsewhere on the site (e.g. the
@@ -540,6 +542,8 @@ const app = {
    footer) and Contact / About / Report (hidden from the phone topbar) sit
    in the menu's footer. */
 function renderAppNav() {
+  // v648 (audit): grouped by what crew are doing, one name per page, the CV
+  // tools in the menu (they were only in the account menu / by URL).
   return `
     <nav class="dash-nav topbar-menu-nav" aria-label="Main">
       ${renderSidebarGroup(
@@ -550,37 +554,44 @@ function renderAppNav() {
         ].join("")
       )}
       ${renderSidebarGroup(
+        "Your CV",
+        [
+          renderSidebarLink("cv-generator.html", "CV generator", iconCv),
+          renderSidebarLink("cv-upload.html", "Upload my CV", iconUpload)
+        ].join("")
+      )}
+      ${renderSidebarGroup(
         "Career",
         [
           renderSidebarLink("vessels.html", "Vessels", iconVessels),
-          renderSidebarLink("seatime.html", "Sea Time", iconSeatime),
+          renderSidebarLink("seatime.html", "Sea time", iconSeatime),
           renderSidebarLink("navigation.html", "Navigation", iconNavigation)
         ].join("")
       )}
       ${renderSidebarGroup(
-        "Operations &amp; training",
-        [
-          renderSidebarLink("tenders.html", "Tenders", iconTenders),
-          renderSidebarLink("onboard-experience.html", "Onboard Experience", iconOnboard),
-          renderSidebarLink("specialist-qualifications.html", "Specialist Qualifications", iconSpecialist)
-        ].join("")
-      )}
-      ${renderSidebarGroup(
-        "Documentation",
+        "Qualifications",
         [
           renderSidebarLink("certificates.html", "Certificates", iconCertificates),
-          renderSidebarLink("references.html", "References", iconReferences),
-          renderSidebarLink("payslips.html", "Payslips", iconPayslips)
+          renderSidebarLink("specialist-qualifications.html", "Specialist qualifications", iconSpecialist),
+          renderSidebarLink("achievements.html", "Milestones", iconAchievements, {
+            id: "sidebarAchievementsLink"
+          })
         ].join("")
       )}
       ${renderSidebarGroup(
-        "Highlights",
+        "Experience",
         [
-          renderSidebarLink("land-experience.html", "Land-Based Experience", iconLandExperience),
-          renderSidebarLink("achievements.html", "Milestones", iconAchievements, {
-            id: "sidebarAchievementsLink"
-          }),
-          renderSidebarLink("hobbies-interests.html", "Hobbies &amp; Interests", iconHobbies)
+          renderSidebarLink("tenders.html", "Tenders", iconTenders),
+          renderSidebarLink("onboard-experience.html", "Onboard experience", iconOnboard),
+          renderSidebarLink("land-experience.html", "Land-based experience", iconLandExperience),
+          renderSidebarLink("hobbies-interests.html", "Hobbies &amp; interests", iconHobbies)
+        ].join("")
+      )}
+      ${renderSidebarGroup(
+        "Records",
+        [
+          renderSidebarLink("references.html", "References", iconReferences),
+          renderSidebarLink("payslips.html", "Payslips", iconPayslips)
         ].join("")
       )}
       ${renderSidebarGroup(
@@ -624,7 +635,7 @@ function renderAccountMenu() {
       subId: "topbarAccountPublicUrl"
     })}
     ${item("cv-generator.html", "CV generator", "Build, tailor and export your CV", iconCv)}
-    ${item("profile.html", "Profile settings", "Personal details, photo, privacy", iconProfile)}
+    ${item("profile.html", "Profile", "Personal details, photo, privacy", iconProfile)}
     <div class="topbar-account-theme" role="group" aria-labelledby="topbarThemeLabel">
       <strong id="topbarThemeLabel">Appearance</strong>
       <span class="topbar-theme-switch">
@@ -856,16 +867,11 @@ function renderAccountMenu() {
     links.forEach((a) => a.classList.remove("active"));
     topbarLinks.forEach((a) => a.classList.remove("active"));
 
-    let matched = Array.from(links).find(
+    // v648: a page that is not in the menu (admin) highlights nothing; it
+    // used to fall back to Dashboard, which said "you are here" wrongly.
+    const matched = Array.from(links).find(
       (a) => hrefFile(a.getAttribute("href")) === currentFile
     );
-
-    if (!matched) {
-      matched =
-        Array.from(links).find(
-          (a) => hrefFile(a.getAttribute("href")) === "dashboard.html"
-        ) || links[0];
-    }
 
     if (matched) matched.classList.add("active");
 
@@ -1882,7 +1888,51 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   initLegalPage();
+  markSignedInTopnav();
+  markPageLandmarks();
 });
+
+// v648 (audit): every signed-in page gets a skip-link target and a level-1
+// heading. The page title stays an <h2> (sixteen page stylesheets style it
+// as one), so it is announced as level 1 with aria-level instead.
+function markPageLandmarks() {
+  if (!document.body.classList.contains("app-page")) return;
+  const main = document.querySelector(".dash-content");
+  if (main && !document.getElementById("seavMain")) {
+    main.id = main.id || "seavMain";
+    if (main.id !== "seavMain") {
+      const anchor = document.createElement("span");
+      anchor.id = "seavMain";
+      main.prepend(anchor);
+    }
+    main.setAttribute("tabindex", "-1");
+  }
+  if (!document.querySelector("h1, [aria-level='1']")) {
+    const title = document.querySelector('[class$="-shell-head"] h2, .dashboard-shell-head h2');
+    if (title) title.setAttribute("aria-level", "1");
+  }
+}
+
+// v648 (audit): info pages (About, Privacy, Terms, Contact, 404) said
+// "Log in" to people already signed in. They do not load Supabase, so this
+// reads the signed-in client's stored session key (js/supabase.js uses the
+// project default, sb-<ref>-auth-token). A stored refresh token means the
+// session can be resumed, so the link goes to the dashboard, where the
+// normal route check still applies.
+function markSignedInTopnav() {
+  const cta = document.querySelector(".legal-topnav-cta");
+  if (!cta) return;
+  let signedIn = false;
+  try {
+    const raw = localStorage.getItem("sb-bnjtrwmwyulvmsautssd-auth-token");
+    signedIn = !!(raw && JSON.parse(raw)?.refresh_token);
+  } catch {
+    signedIn = false;
+  }
+  if (!signedIn) return;
+  cta.textContent = "Dashboard";
+  cta.setAttribute("href", cta.getAttribute("href")?.startsWith("/") ? "/dashboard.html" : "dashboard.html");
+}
 
 function initLegalPage() {
   if (!document.body.classList.contains("legal-page")) return;

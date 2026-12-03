@@ -86,6 +86,7 @@
       () => S.renderAttentionCard(getMissingProfileFields(loadProfile())),
       S.renderTicketCard,
       S.renderRecordsCard,
+      S.renderCvCard,
       S.renderNoticesCard,
       S.renderCrew101Card,
       () => window.SeavLastVisit?.render()

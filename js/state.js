@@ -446,6 +446,13 @@
       } catch (loadErr) {
         window.SeavAPI?.setBulkHydrateFiles?.(true);
         console.error("[SEA-V] loadAll failed:", loadErr);
+        // v648 (audit): a records load that fails for a member is the worst
+        // failure the app has; it reached nobody but their console before.
+        try {
+          window.Sentry?.captureException?.(loadErr, { tags: { area: "state.loadAll" } });
+        } catch {
+          /* monitoring must never break the page */
+        }
         if (window.SeavFeedback?.error) {
           window.SeavFeedback.error(
             "Your records didn't load",

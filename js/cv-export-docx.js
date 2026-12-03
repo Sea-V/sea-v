@@ -224,10 +224,26 @@
       parts.push(paragraph(profile.availability, { size: 18, color: scheme.text }, { spacingAfter: 30 }));
     }
 
-    if (sections.showCerts && doc.certStrip?.length) {
+    if (sections.showLanguages !== false && doc.languages?.length) {
+      parts.push(sidebarHeading("Languages", scheme.heading));
+      doc.languages.forEach((l) =>
+        parts.push(bulletParagraph(l, { size: 18, color: scheme.text }, { spacingAfter: 20 }))
+      );
+    }
+
+    // certList (audit 2026-12) carries "exp. Mar 2027" / "No expiry".
+    const certItems = doc.certList?.length
+      ? doc.certList
+      : (doc.certStrip || []).map((label) => ({ label, expiry: "" }));
+    if (sections.showCerts && certItems.length) {
       parts.push(sidebarHeading("Yacht Qualifications", scheme.heading));
-      doc.certStrip.forEach((c) =>
-        parts.push(bulletParagraph(c, { size: 18, color: scheme.text }, { spacingAfter: 20 }))
+      certItems.forEach((c) =>
+        parts.push(
+          `<w:p>${pPrXml({ indentLeft: 300, spacingAfter: 20 })}` +
+            runsFromText(`•  ${c.label}`, { size: 18, color: scheme.text }) +
+            (c.expiry ? runsFromText(`  ${c.expiry}`, { italic: true, size: 16, color: scheme.text }) : "") +
+            "</w:p>"
+        )
       );
     }
 
@@ -273,6 +289,93 @@
     return parts.join("");
   }
 
+  // Sea service summary (audit 2026-12) as a nested table in the main cell.
+  // A table inside a cell is valid OOXML as long as the cell ends with a
+  // paragraph — buildMainCell always adds the note paragraph after it.
+  const SEA_COLS = [1830, 1330, 560, 680, 560, 620, 640];
+
+  function seaCell(width, contentXml, { fill, align } = {}) {
+    const shd = fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : "";
+    const content = contentXml || "<w:p/>";
+    return (
+      `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>${shd}</w:tcPr>` +
+      (align ? content.replace("<w:p>", `<w:p><w:pPr><w:jc w:val="${align}"/></w:pPr>`) : content) +
+      "</w:tc>"
+    );
+  }
+
+  function seaNum(value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n.toLocaleString("en-GB") : "0";
+  }
+
+  function seaServiceTable(summary) {
+    const header = ["Vessel / position", "Dates", "Sea", "Standby", "Yard", "Watch", "Total"];
+    const line = '<w:{t} w:val="single" w:sz="4" w:space="0" w:color="BFC7D2"/>';
+    const border = (tag) => line.replace("{t}", tag);
+    const headRow =
+      '<w:tr><w:trPr><w:tblHeader/></w:trPr>' +
+      header
+        .map((h, i) =>
+          seaCell(SEA_COLS[i], `<w:p>${runsFromText(h, { bold: true, size: 16, color: ACCENT })}</w:p>`, {
+            fill: "EEF2F7",
+            align: i > 1 ? "right" : undefined
+          })
+        )
+        .join("") +
+      "</w:tr>";
+    const nums = (r) => [r.sea, r.standby, r.yard, r.watchkeeping, r.total];
+    const bodyRows = summary.rows
+      .map((row) => {
+        const vesselXml =
+          `<w:p>${runsFromText(row.vessel || "Vessel", { bold: true, size: 17 })}</w:p>` +
+          (row.position ? `<w:p>${runsFromText(row.position, { size: 16, color: MUTED })}</w:p>` : "");
+        return (
+          "<w:tr>" +
+          seaCell(SEA_COLS[0], vesselXml) +
+          seaCell(SEA_COLS[1], `<w:p>${runsFromText(row.dateRange || "", { size: 16 })}</w:p>`) +
+          nums(row)
+            .map((n, i) =>
+              seaCell(SEA_COLS[i + 2], `<w:p>${runsFromText(seaNum(n), { size: 17, bold: i === 4 })}</w:p>`, {
+                align: "right"
+              })
+            )
+            .join("") +
+          "</w:tr>"
+        );
+      })
+      .join("");
+    const t = summary.totals || {};
+    const totalRow =
+      "<w:tr>" +
+      seaCell(SEA_COLS[0] + SEA_COLS[1], `<w:p>${runsFromText("Total days", { bold: true, size: 17 })}</w:p>`, {
+        fill: "EEF2F7"
+      }).replace(/(<w:tcW [^>]*\/>)/, '$1<w:gridSpan w:val="2"/>') +
+      nums(t)
+        .map((n, i) =>
+          seaCell(SEA_COLS[i + 2], `<w:p>${runsFromText(seaNum(n), { bold: true, size: 17 })}</w:p>`, {
+            fill: "EEF2F7",
+            align: "right"
+          })
+        )
+        .join("") +
+      "</w:tr>";
+
+    return (
+      "<w:tbl><w:tblPr>" +
+      `<w:tblW w:w="${SEA_COLS.reduce((a, b) => a + b, 0)}" w:type="dxa"/>` +
+      `<w:tblBorders>${border("top")}${border("left")}${border("bottom")}${border("right")}${border("insideH")}${border("insideV")}</w:tblBorders>` +
+      '<w:tblLayout w:type="fixed"/>' +
+      '<w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="60" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar>' +
+      "</w:tblPr>" +
+      `<w:tblGrid>${SEA_COLS.map((w) => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>` +
+      headRow +
+      bodyRows +
+      totalRow +
+      "</w:tbl>"
+    );
+  }
+
   function buildMainCell(doc) {
     const profile = doc.profile || {};
     const sections = doc.sections || {};
@@ -313,6 +416,18 @@
           });
         }
       });
+    }
+
+    if (sections.showSeaService !== false && doc.seaService?.rows?.length) {
+      parts.push(sectionHeading("Sea Service"));
+      parts.push(seaServiceTable(doc.seaService));
+      parts.push(
+        paragraph(
+          "Days. Watchkeeping days are sea days spent on watch, so they are not added to the total.",
+          { italic: true, size: 16, color: MUTED },
+          { spacingBefore: 60, spacingAfter: 100 }
+        )
+      );
     }
 
     if (doc.landExperience?.length) {

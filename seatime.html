@@ -24,45 +24,44 @@
   ></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="/favicon.ico?v=647" sizes="any" />
-  <link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png?v=647" />
-  <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png?v=647" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png?v=647" />
+  <link rel="icon" href="/favicon.ico?v=648" sizes="any" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png?v=648" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png?v=648" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png?v=648" />
   <meta name="theme-color" content="#071019" />
 
-  <title>SEA-V • Sea Time</title>
+  <title>SEA-V • Sea time</title>
 
   <!-- Styles -->
-  <link rel="stylesheet" href="styles.css?v=647" />
+  <link rel="stylesheet" href="styles.css?v=648" />
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
-  <script src="js/seav-config.js?v=647"></script>
-  <script src="js/supabase.js?v=647"></script>
-  <script src="js/auth.js?v=647"></script>
-  <script src="js/feedback.js?v=647" defer></script>
-  <script src="js/core.js?v=647" defer></script>
-  <script src="js/seav-search.js?v=647" defer></script>
-  <script src="js/bug-reports.js?v=647" defer></script>
-  <script src="js/seav-upload.js?v=647" defer></script>
-  <script src="js/seav-data.js?v=647" defer></script>
-  <script src="js/seav-badges.js?v=647" defer></script>
-  <script src="js/api-core.js?v=647" defer></script>
-  <script src="js/api-mappers.js?v=647" defer></script>
-  <script src="js/api.js?v=647" defer></script>
-  <script src="js/state.js?v=647" defer></script>
-  <script src="js/seav-notifications.js?v=647" defer></script>
-  <script src="js/achievements-engine.js?v=647" defer></script>
-  <script src="js/badge-unlock.js?v=647" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous" defer></script>
-  <script src="js/seav-share.js?v=647" defer></script>
-  <script src="js/seav-row-menu.js?v=647" defer></script>
-  <script src="js/seav-testimonial.js?v=647" defer></script>
-  <script src="js/navigation-ports.js?v=647" defer></script>
-  <script src="js/navigation-helpers.js?v=647" defer></script>
-  <script src="js/navigation-passage.js?v=647" defer></script>
-  <script src="js/seav-doc-drop.js?v=647" defer></script>
-  <script src="js/seatime.js?v=647" defer></script>
+  <script src="js/seav-config.js?v=648"></script>
+  <script src="js/supabase.js?v=648"></script>
+  <script src="js/auth.js?v=648"></script>
+  <script src="js/feedback.js?v=648" defer></script>
+  <script src="js/core.js?v=648" defer></script>
+  <script src="js/seav-search.js?v=648" defer></script>
+  <script src="js/bug-reports.js?v=648" defer></script>
+  <script src="js/seav-upload.js?v=648" defer></script>
+  <script src="js/seav-data.js?v=648" defer></script>
+  <script src="js/seav-badges.js?v=648" defer></script>
+  <script src="js/api-core.js?v=648" defer></script>
+  <script src="js/api-mappers.js?v=648" defer></script>
+  <script src="js/api.js?v=648" defer></script>
+  <script src="js/state.js?v=648" defer></script>
+  <script src="js/seav-notifications.js?v=648" defer></script>
+  <script src="js/achievements-engine.js?v=648" defer></script>
+  <script src="js/badge-unlock.js?v=648" defer></script>
+  <script src="js/seav-share.js?v=648" defer></script>
+  <script src="js/seav-row-menu.js?v=648" defer></script>
+  <script src="js/seav-testimonial.js?v=648" defer></script>
+  <script src="js/navigation-ports.js?v=648" defer></script>
+  <script src="js/navigation-helpers.js?v=648" defer></script>
+  <script src="js/navigation-passage.js?v=648" defer></script>
+  <script src="js/seav-doc-drop.js?v=648" defer></script>
+  <script src="js/seatime.js?v=648" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       window.SeavDocDrop.mount({
@@ -335,7 +334,7 @@
     <div class="modal-card modal-card-wide modal-card--indigo">
 
       <div class="modal-head">
-        <h3>Add / edit sea service entry</h3>
+        <h3>Add sea time</h3>
         <button type="button" class="modal-x" data-close>&times;</button>
       </div>
 
@@ -344,36 +343,25 @@
 
         <p class="modal-intro">
           Pick the vessel, then add the dates you were signed on and how the days were spent.
+          The rest is optional, under More details.
         </p>
 
         <p class="modal-note modal-note--warning" id="stNoVesselNotice" hidden>
-          Add the vessel first: <a href="vessels.html">add it on the Vessels page</a>, then come back here.
+          No vessels yet. Choose "+ Add a new vessel…" below and type its name; it is saved with this entry.
         </p>
 
-        <!-- Vessel Details -->
-        <label>
-          Vessel
-          <select required id="st_vessel">
-            <option value="">Choose from your vessel list</option>
-          </select>
-        </label>
-
+        <!-- Quick form: only what the MCA counts is always visible. Everything
+             else sits in "More details" below (same pattern as vessels.html
+             #vs_more_details). js/seatime.js opens it when an edited entry
+             has something saved in there. -->
         <div class="modal-grid2">
           <label>
-            Flag
-            <input id="st_flag" placeholder="Country the vessel is registered in" />
-          </label>
-
-          <label>
-            Gross tonnage (GT)
-            <input id="st_gt" placeholder="The vessel's size by volume, on its papers or crew list" />
-          </label>
-        </div>
-
-        <div class="modal-grid2">
-          <label>
-            IMO or official number
-            <input id="st_imo" placeholder="On the vessel's registry papers, if known" />
+            Vessel
+            <!-- The last option, "+ Add a new vessel…", is added by
+                 js/seatime.js populateSeattimeVesselOptions. -->
+            <select required id="st_vessel">
+              <option value="">Choose from your vessel list</option>
+            </select>
           </label>
 
           <label>
@@ -382,6 +370,16 @@
                  rank can't silently drop out of the Master calculations. -->
             <select required id="st_role"><option value="">Select position</option></select>
           </label>
+        </div>
+
+        <!-- Shown when "+ Add a new vessel…" is chosen. On save the vessel is
+             created first (js/seatime.js createVesselFromForm), then the entry. -->
+        <div class="st-new-vessel" id="stNewVesselRow" hidden>
+          <label>
+            Vessel name
+            <input id="st_new_vessel_name" maxlength="120" autocomplete="off" placeholder="e.g. M/Y Senses" />
+          </label>
+          <p class="modal-date-hint">Saved to your Vessels page with this entry. Add its photo and details there later.</p>
         </div>
 
         <!-- Service Period -->
@@ -399,18 +397,6 @@
           <input type="checkbox" id="st_current" />
           <span>I'm still onboard</span>
         </label>
-
-        <div class="modal-grid2">
-          <label>
-            Location signed on
-            <input id="st_location_joined" placeholder="Port where you signed on, matching your discharge book" />
-          </label>
-
-          <label>
-            Location signed off
-            <input id="st_location_left" placeholder="Port where you signed off, matching your discharge book" />
-          </label>
-        </div>
 
         <!-- Service Breakdown -->
         <div class="modal-grid2">
@@ -438,73 +424,114 @@
           </label>
         </div>
 
-        <!-- v641: engineer sea time (MSN 1904). Shown only for an engineering
-             position (js/seatime.js syncEngineBlock). -->
-        <div class="seatime-engine-block" id="stEngineBlock" hidden>
-          <label class="modal-check">
-            <input type="checkbox" id="st_engine_full_charge" />
-            <span>I was in full charge of the engine-room watch, or on UMS duties (counts towards Chief Engineer)</span>
-          </label>
-          <p class="modal-note modal-note--warning" id="stEngineKwNote" hidden>
-            This vessel has no engine power (kW) saved, so this time won't count towards your engineer tickets yet.
-            <a href="vessels.html">Add it on the Vessels page</a> under Vessel details.
-          </p>
-        </div>
+        <!-- Live total, js/seatime.js renderDayTotal. -->
+        <p class="st-day-total" id="stDayTotal" aria-live="polite" hidden></p>
 
-        <div class="modal-grid2">
-          <label>
-            Owner / guests onboard (days)
-            <input type="number" min="0" max="5000" id="st_owner_guest" inputmode="numeric" placeholder="Days with the owner or charter guests aboard" />
-          </label>
+        <details class="modal-more-details" id="st_more_details">
+          <summary class="modal-more-details-summary">
+            More details
+            <span class="modal-more-details-hint">(vessel papers, ports, miles, testimonial)</span>
+          </summary>
 
-          <label>
-            Nautical miles
-            <input type="number" min="0" max="200000" id="st_miles" inputmode="numeric" placeholder="Miles logged during this period" />
-          </label>
-        </div>
+          <div class="modal-more-details-body">
+            <div class="modal-grid2">
+              <label>
+                Flag
+                <input id="st_flag" placeholder="Country the vessel is registered in" />
+              </label>
 
-        <!-- Miles from the passages linked to this entry. Only ever filled by
-             the button, never automatically: the figure goes on a testimonial a
-             captain signs (v600, js/seatime.js renderLinkedPassageMiles). -->
-        <div class="seatime-linked-miles" id="stLinkedMiles" hidden>
-          <div class="seatime-linked-miles-row">
-            <strong id="stLinkedMilesText"></strong>
-            <button type="button" class="btn-ghost2" id="stLinkedMilesUse">Use this figure</button>
-          </div>
-          <p class="modal-date-hint">Based on your logged passages, measured as direct lines between waypoints. Check it against the ship's log.</p>
-        </div>
-
-        <!-- Verification -->
-        <!-- v639 (Jack): crew can no longer mark their own sea time Verified.
-             The captain confirms an entry through the testimonial; the PYA /
-             Nautilus check happens outside SEA-V. -->
-        <label>
-          Sent to the PYA or Nautilus?
-          <select id="st_status">
-            <option value="Logged">Not yet</option>
-            <option value="Pending Verification">Yes, sent for checking</option>
-          </select>
-        </label>
-
-        <label>
-          Notes
-          <textarea id="st_notes" rows="3" placeholder="Rotation pattern, leave, or extra detail for sea service records"></textarea>
-        </label>
-
-        <label>
-          Sea service testimonial / supporting evidence
-          <div class="profile-photo-field">
-            <div class="profile-photo-actions">
-              <button type="button" class="btn-ghost2" id="stAttachmentBtn">Choose file</button>
-              <input type="file" id="st_attachment" accept=".pdf,.jpg,.jpeg,.png,.webp" hidden />
-              <p class="profile-photo-hint muted" id="stAttachmentHint">No file uploaded yet</p>
+              <label>
+                Gross tonnage (GT)
+                <input id="st_gt" placeholder="The vessel's size by volume, on its papers or crew list" />
+              </label>
             </div>
-          </div>
-        </label>
 
-        <p class="modal-footnote">
-          Your signed testimonial, a company sea service letter, or discharge book pages.
-        </p>
+            <label>
+              IMO or official number
+              <input id="st_imo" placeholder="On the vessel's registry papers, if known" />
+            </label>
+
+            <div class="modal-grid2">
+              <label>
+                Location signed on
+                <input id="st_location_joined" placeholder="Port where you signed on, matching your discharge book" />
+              </label>
+
+              <label>
+                Location signed off
+                <input id="st_location_left" placeholder="Port where you signed off, matching your discharge book" />
+              </label>
+            </div>
+
+            <!-- v641: engineer sea time (MSN 1904). Shown only for an engineering
+                 position (js/seatime.js syncEngineBlock). -->
+            <div class="seatime-engine-block" id="stEngineBlock" hidden>
+              <label class="modal-check">
+                <input type="checkbox" id="st_engine_full_charge" />
+                <span>I was in full charge of the engine-room watch, or on UMS duties (counts towards Chief Engineer)</span>
+              </label>
+              <p class="modal-note modal-note--warning" id="stEngineKwNote" hidden>
+                This vessel has no engine power (kW) saved, so this time won't count towards your engineer tickets yet.
+                <a href="vessels.html">Add it on the Vessels page</a> under Vessel details.
+              </p>
+            </div>
+
+            <div class="modal-grid2">
+              <label>
+                Owner / guests onboard (days)
+                <input type="number" min="0" max="5000" id="st_owner_guest" inputmode="numeric" placeholder="Days with the owner or charter guests aboard" />
+              </label>
+
+              <label>
+                Nautical miles
+                <input type="number" min="0" max="200000" id="st_miles" inputmode="numeric" placeholder="Miles logged during this period" />
+              </label>
+            </div>
+
+            <!-- Miles from the passages linked to this entry. Only ever filled by
+                 the button, never automatically: the figure goes on a testimonial a
+                 captain signs (v600, js/seatime.js renderLinkedPassageMiles). -->
+            <div class="seatime-linked-miles" id="stLinkedMiles" hidden>
+              <div class="seatime-linked-miles-row">
+                <strong id="stLinkedMilesText"></strong>
+                <button type="button" class="btn-ghost2" id="stLinkedMilesUse">Use this figure</button>
+              </div>
+              <p class="modal-date-hint">Based on your logged passages, measured as direct lines between waypoints. Check it against the ship's log.</p>
+            </div>
+
+            <!-- Verification -->
+            <!-- v639 (Jack): crew can no longer mark their own sea time Verified.
+                 The captain confirms an entry through the testimonial; the PYA /
+                 Nautilus check happens outside SEA-V. -->
+            <label>
+              Sent to the PYA or Nautilus?
+              <select id="st_status">
+                <option value="Logged">Not yet</option>
+                <option value="Pending Verification">Yes, sent for checking</option>
+              </select>
+            </label>
+
+            <label>
+              Notes
+              <textarea id="st_notes" rows="3" placeholder="Rotation pattern, leave, or extra detail for sea service records"></textarea>
+            </label>
+
+            <label>
+              Sea service testimonial / supporting evidence
+              <div class="profile-photo-field">
+                <div class="profile-photo-actions">
+                  <button type="button" class="btn-ghost2" id="stAttachmentBtn">Choose file</button>
+                  <input type="file" id="st_attachment" accept=".pdf,.jpg,.jpeg,.png,.webp" hidden />
+                  <p class="profile-photo-hint muted" id="stAttachmentHint">No file uploaded yet</p>
+                </div>
+              </div>
+            </label>
+
+            <p class="modal-footnote">
+              Your signed testimonial, a company sea service letter, or discharge book pages.
+            </p>
+          </div>
+        </details>
 
         <button class="btn-blue" type="submit">Save sea time</button>
 

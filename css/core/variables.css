@@ -105,6 +105,10 @@
   --font-kpi: 22px;
   /* v647: iOS Safari zooms the page on any field under 16px. Touch screens only. */
   --font-input-touch: 16px;
+  --seav-tap-min: 44px;
+  --seav-auth-reveal-delay: 6s;
+  --public-cv-width: 860px;
+  --seav-skip-link-gap: 8px;
   /* v647: front page (index.html) */
   --home-title-size: clamp(24px, 3.2vw, 34px);
   --home-pitch-width: 440px;

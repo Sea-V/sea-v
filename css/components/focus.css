@@ -36,6 +36,53 @@
   outline: none !important;
 }
 
+/* v648 (audit): skip link, first thing Tab reaches on signed-in pages.
+   Off screen until focused. */
+.seav-skip-link {
+  position: absolute;
+  top: var(--seav-skip-link-gap);
+  left: var(--seav-skip-link-gap);
+  z-index: 10000;
+  padding: 10px 16px;
+  border-radius: var(--bridge-radius, 4px);
+  background: var(--accent-blue);
+  color: var(--navy-900, #071019);
+  font-weight: var(--font-weight-title);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.seav-skip-link:focus,
+.seav-skip-link:focus-visible {
+  transform: none;
+}
+
+#seavMain:focus {
+  outline: none !important;
+}
+
+/* v648 (audit): one rule for everyone who asks their device for less
+   motion — the drifting ocean, hover lifts, pulsing dots and smooth
+   scrolling all stop. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* v648 (audit): on touch screens the main buttons are at least 44px tall,
+   the size a fingertip needs. */
+@media (pointer: coarse) {
+  :is(body.app-page, body.public-profile-page) :is(.btn-blue, .btn-ghost2, .btn-danger) {
+    min-height: var(--seav-tap-min);
+  }
+}
+
 /* v647: on touch screens, form fields are 16px so iPhones don't zoom the
    page in on every tap. Beats typography.css's 14px (0,2,1 !important). */
 @media (pointer: coarse) {

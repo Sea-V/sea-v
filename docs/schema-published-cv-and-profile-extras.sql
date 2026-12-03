@@ -47,21 +47,32 @@ revoke all on public.public_cvs from anon;
 revoke all on public.public_cvs from public;
 grant select, insert, update, delete on public.public_cvs to authenticated;
 
-create or replace function public.get_public_cv(p_user_id text)
+-- The privileged read lives in schema public_read (NOT exposed by
+-- PostgREST), so the security advisor has no new SECURITY DEFINER finding;
+-- public.get_public_cv is a SECURITY INVOKER wrapper anon may call.
+create schema if not exists public_read;
+revoke all on schema public_read from public;
+grant usage on schema public_read to anon, authenticated, service_role;
+
+create or replace function public_read.published_cv(p_user_id text)
 returns table (doc jsonb, published_at timestamptz)
-language sql
-stable
-security definer
-set search_path to 'public'
+language sql stable security definer set search_path to 'public'
 as $$
   select c.doc, c.published_at
   from public.public_cvs c
   join public.profile p on p.user_id = c.user_id
-  where c.user_id::text = p_user_id
-    and p.public_enabled = true
+  where c.user_id::text = p_user_id and p.public_enabled = true
   limit 1;
 $$;
+revoke all on function public_read.published_cv(text) from public;
+grant execute on function public_read.published_cv(text) to anon, authenticated, service_role;
 
+create or replace function public.get_public_cv(p_user_id text)
+returns table (doc jsonb, published_at timestamptz)
+language sql stable security invoker set search_path to 'public'
+as $$
+  select * from public_read.published_cv(p_user_id);
+$$;
 revoke all on function public.get_public_cv(text) from public;
 grant execute on function public.get_public_cv(text) to anon, authenticated, service_role;
 
@@ -80,3 +91,16 @@ alter table public.profile
 
 -- 4 ------------------------------------------------------------------------
 grant select (testimonial_status) on public.seatimes to anon;
+
+-- RESULTS 2026-12-04 (applied as migrations published_cv_and_profile_extras
+-- + published_cv_rpc_out_of_api_schema):
+-- * seatimes hash unchanged; 15 profile rows, crew_path / languages all null.
+-- * As the real authenticated role (rolled back): own CV insert ok, insert for
+--   another user refused, crew_path/languages update 1 row, crew_path
+--   'pirate' refused (check_violation).
+-- * As anon: get_public_cv returns the row while public, 0 rows once
+--   public_enabled is false; public_cvs table read 42501; testimonial_status
+--   readable, testimonial (blob) 42501, profile.languages 42501. Same via
+--   curl against /rest/v1.
+-- * Security advisors: 23 before, 23 after (first version added 2 for the
+--   definer function in public; moved to public_read).

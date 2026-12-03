@@ -526,7 +526,32 @@
     return host;
   }
 
+  // v648 (audit): html2canvas (about 200 KB) was a <script> on 18 pages
+  // for a share button few people press. It now loads the first time a
+  // card is made, pinned by the same sha384 the tags carried (the CSP
+  // already allows this exact path).
+  let html2canvasPromise = null;
+  function loadHtml2canvas() {
+    if (window.html2canvas) return Promise.resolve(window.html2canvas);
+    if (!html2canvasPromise) {
+      html2canvasPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+        script.integrity = "sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H";
+        script.crossOrigin = "anonymous";
+        script.onload = () => resolve(window.html2canvas);
+        script.onerror = () => {
+          html2canvasPromise = null;
+          reject(new Error("html2canvas-missing"));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return html2canvasPromise;
+  }
+
   async function rasterize(node) {
+    await loadHtml2canvas();
     if (!window.html2canvas) throw new Error("html2canvas-missing");
     return window.html2canvas(node, {
       backgroundColor: null,
@@ -590,11 +615,16 @@
   }
 
   async function generate(buildHtml, data, filenameBase, shareText, linkUrl) {
+    try {
+      await loadHtml2canvas();
+    } catch {
+      /* handled just below */
+    }
     if (!window.html2canvas) {
       window.Seav.notify?.(
         "error",
         "Share isn't ready",
-        "This page is still loading the share tool — give it a second and try again."
+        "The share tool didn't load. Check your connection and try again."
       );
       return "unavailable";
     }

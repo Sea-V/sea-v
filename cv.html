@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- v648: a crew member's PUBLISHED CV (the CV generator's "Publish to my
+       public profile"). Public, read through get_public_cv(), which returns
+       nothing unless their public profile is on. Paths are absolute so the
+       page works at any depth. -->
+  <script>
+    window.sentryOnLoad = function () {
+      Sentry.init({
+        dataCollection: {
+          userInfo: false,
+          httpBodies: []
+        }
+      });
+    };
+  </script>
+  <script
+    src="https://js-de.sentry-cdn.com/daebc8b90d74e12665f57000fe529d6a.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="/favicon.ico?v=648" sizes="any" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png?v=648" />
+  <meta name="theme-color" content="#071019" />
+  <title>CV · SEA-V</title>
+  <meta name="description" content="A yacht crew CV published on SEA-V." />
+
+  <link rel="stylesheet" href="/styles.css?v=648" />
+
+  <script src="/js/feedback.js?v=648" defer></script>
+  <script src="/js/core.js?v=648" defer></script>
+  <script src="/js/seav-data.js?v=648" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
+  <script src="/js/seav-config.js?v=648"></script>
+  <script src="/js/supabase.js?v=648" defer></script>
+  <script src="/js/auth.js?v=648"></script>
+  <script src="/js/api-core.js?v=648" defer></script>
+  <script src="/js/api-mappers.js?v=648" defer></script>
+  <script src="/js/api.js?v=648" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous" defer></script>
+  <script src="/js/cv-engine-model.js?v=648" defer></script>
+  <script src="/js/cv-engine-render.js?v=648" defer></script>
+  <script src="/js/cv-engine.js?v=648" defer></script>
+  <script src="/js/public-cv.js?v=648" defer></script>
+</head>
+
+<body class="public-page public-cv-page">
+  <div class="ocean"></div>
+  <div class="overlay"></div>
+
+  <main class="public-cv-main">
+    <div class="public-cv-bar">
+      <a class="public-cv-back" id="pcvBack" href="/index.html">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <small>Back to profile</small>
+      </a>
+      <div class="public-cv-actions" id="pcvActions" hidden>
+        <a class="btn-ghost2" id="pcvContact" href="#" hidden><small>Contact</small></a>
+        <button type="button" class="btn-blue" id="pcvPrint"><small>Download PDF</small></button>
+      </div>
+    </div>
+
+    <p class="public-cv-message" id="pcvMessage" role="status">Loading CV…</p>
+    <small class="public-cv-date" id="pcvDate" hidden></small>
+
+    <div class="public-cv-frame">
+      <div id="pcvDocument" class="cv-document cv-document--seav" hidden></div>
+    </div>
+  </main>
+
+  <script>
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

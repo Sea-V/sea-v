@@ -342,6 +342,16 @@
     };
     await window.SeavAPI.save(KEYS.PROFILE, profile);
     window.SeavState?.updateProfile?.(profile);
+    // v648: remember the answer, so experienced crew who skip adding a vessel
+    // don't get the green-crew dashboard. A failure here is not worth
+    // stopping the guide for: the dashboard falls back to "no vessel yet".
+    if (guide.path) {
+      try {
+        await window.SeavAPI.saveCrewPath(guide.path);
+      } catch (err) {
+        console.warn("[SEA-V] Guide: crew path not saved:", err);
+      }
+    }
   }
 
   async function saveRecord() {

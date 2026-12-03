@@ -306,7 +306,10 @@
         return String(b.dateFrom || "").localeCompare(String(a.dateFrom || ""));
       });
 
-    return { profile, vessels, certs, specialist, onboard, achievements, navigation, refs, hobbies, land };
+    // Sea service summary (Jack's audit, 2026-12): every sea time entry.
+    const seatimes = (state?.seatimes || []).filter((entry) => entry && entry.id);
+
+    return { profile, vessels, certs, specialist, onboard, achievements, navigation, refs, hobbies, land, seatimes };
   }
 
   function getVesselExperience(vessel) {
@@ -432,7 +435,13 @@
       // and a land-based experience section.
       showQualities: true,
       showHobbyHighlights: true,
-      showLand: true
+      showLand: true,
+      // Site audit 2026-12 (what agents and captains look for first): a sea
+      // service table per vessel, expiry dates beside each certificate, and
+      // the languages from the profile.
+      showSeaService: true,
+      showCertExpiry: true,
+      showLanguages: true
     };
   }
 
@@ -441,7 +450,9 @@
      choice uses the group default, so a NEW cert / milestone / hobby shows up
      on the CV automatically (Jack's call). References default to verified
      only, and an unverified one can never be shown (see getReferenceItems). */
-  const CHOICE_GROUPS = ["certs", "specialist", "achievements", "refs", "hobbies", "countries", "qualities", "land"];
+  const CHOICE_GROUPS = [
+    "certs", "specialist", "achievements", "refs", "hobbies", "countries", "qualities", "land", "seaService"
+  ];
 
   function isChosen(draft, group, id, fallback = true) {
     const stored = draft?.choices?.[group]?.[id];
@@ -559,7 +570,12 @@
       label: [entry.role, entry.employer].filter(Boolean).join(" · "),
       sub: formatCvDateRange(entry.dateFrom, entry.isCurrent ? "" : entry.dateTo)
     }));
-    return { certs, specialist, achievements, refs, hobbies, countries, qualities, land };
+    const seaService = getSeaServiceRows(source).map((row) => ({
+      id: row.id,
+      label: [row.vessel, row.position].filter(Boolean).join(" · "),
+      sub: `${row.dateRange} · ${row.total.toLocaleString("en-GB")} logged day${row.total === 1 ? "" : "s"}`
+    }));
+    return { certs, specialist, achievements, refs, hobbies, countries, qualities, land, seaService };
   }
 
   function getCvQualities(source) {
@@ -764,21 +780,184 @@
   }
 
   function getCertStrip(certs, maxCount = 8) {
-    const seen = new Set();
-    const items = [];
+    return getCertList(certs, { maxCount, withExpiry: false }).map((item) => item.label);
+  }
 
-    certs.forEach((cert) => {
+  /* ---- Certificate expiry on the CV (audit 2026-12) -------------------
+     "exp. Mar 2027", "No expiry", or nothing. A medical fitness certificate
+     (ENG1, ML5) never shows a date (v579: health data). A certificate read
+     from a document with no date ("Date to confirm", v626) shows nothing —
+     it cannot honestly claim "No expiry". Month names are fixed, not
+     toLocaleDateString: en-GB prints September as "Sept" on newer engines. */
+  const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function formatShortMonthYear(value) {
+    if (!value) return "";
+    const date = parseDateOnly(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return `${SHORT_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  }
+
+  function getCertExpiryText(cert) {
+    const D = window.SeavData || {};
+    if (D.isMedicalFitnessCert?.(cert)) return "";
+    if (D.isCertDateToConfirm?.(cert)) return "";
+    if (cert?.expiry) {
+      const text = formatShortMonthYear(cert.expiry);
+      return text ? `exp. ${text}` : "";
+    }
+    const noExpiry = D.isCertNoExpiry ? D.isCertNoExpiry(cert) : !!cert?.noExpiry;
+    return noExpiry ? "No expiry" : "";
+  }
+
+  // One entry per certificate (by code, else name). When the same
+  // certificate is saved twice (a renewal kept beside the old one), the one
+  // with the later expiry wins so the CV shows the current date.
+  function getCertList(certs, { maxCount = 100, withExpiry = true } = {}) {
+    const byKey = new Map();
+    (certs || []).forEach((cert) => {
       const label = getCertDisplayName(cert);
+      if (!label) return;
       const key = normalizeCode(cert?.code || label);
-      if (!label || seen.has(key)) return;
-      seen.add(key);
-      items.push({ cert, label });
+      const existing = byKey.get(key);
+      if (existing) {
+        const a = String(existing.cert?.expiry || "");
+        const b = String(cert?.expiry || "");
+        if (!(b && a && b > a)) return;
+      }
+      byKey.set(key, { cert, label });
     });
 
-    return items
+    return [...byKey.values()]
       .sort((a, b) => certPriority(a.cert) - certPriority(b.cert))
       .slice(0, maxCount)
-      .map((item) => item.label);
+      .map((item) => ({
+        label: item.label,
+        expiry: withExpiry ? getCertExpiryText(item.cert) : ""
+      }));
+  }
+
+  /* ---- Sea service summary (audit 2026-12) -----------------------------
+     One row per vessel + position, from the Sea Time entries. Figures are
+     the same day buckets the Sea Time page totals (getSeatimeTotals), and
+     the total is sea + standby + yard: watchkeeping days are sea days spent
+     on watch, so they are shown but never added (v568). Entries not linked
+     to a vessel still count, under "Vessel not linked", so the totals row
+     matches the site. */
+  function getEntryPosition(entry, vesselMap) {
+    const own = String(entry?.capacityServed || "").trim();
+    if (own) return own;
+    return getVesselRole(vesselMap.get(entry?.vesselId));
+  }
+
+  function sumSeaDays(entries) {
+    const D = window.SeavData || {};
+    if (typeof D.getSeatimeTotals === "function") return D.getSeatimeTotals(entries);
+    const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    const totals = { sea: 0, standby: 0, yard: 0, watchkeeping: 0, total: 0 };
+    (entries || []).forEach((e) => {
+      totals.sea += n(e.actualSeaServiceDays);
+      totals.standby += n(e.standbyServiceDays);
+      totals.yard += n(e.yardServiceDays);
+      totals.watchkeeping += n(e.watchkeepingDays);
+    });
+    totals.total = totals.sea + totals.standby + totals.yard;
+    return totals;
+  }
+
+  function formatSeaServiceRange(from, to, open) {
+    const start = formatShortMonthYear(from) || "—";
+    const end = open ? "Present" : formatShortMonthYear(to) || "—";
+    return `${start} – ${end}`;
+  }
+
+  function getSeaServiceRows(source) {
+    const vesselMap = new Map((source.vessels || []).map((v) => [v.id, v]));
+    const groups = new Map();
+    (source.seatimes || []).forEach((entry) => {
+      const vessel = vesselMap.get(entry.vesselId);
+      const position = getEntryPosition(entry, vesselMap);
+      const vesselKey = vessel ? vessel.id : "unlinked";
+      const id = `${vesselKey}|${position.toLowerCase()}`;
+      const group = groups.get(id) || {
+        id,
+        vessel: vessel ? String(vessel.name || "").trim() || "Vessel" : "Vessel not linked",
+        position,
+        entries: []
+      };
+      group.entries.push(entry);
+      groups.set(id, group);
+    });
+
+    return [...groups.values()]
+      .map((group) => {
+        const joined = group.entries.map((e) => String(e.dateJoined || "")).filter(Boolean).sort();
+        const left = group.entries.map((e) => String(e.dateLeft || "")).filter(Boolean).sort();
+        const open = group.entries.some((e) => e.dateJoined && !e.dateLeft);
+        const from = joined[0] || "";
+        const to = open ? "" : left[left.length - 1] || "";
+        const totals = sumSeaDays(group.entries);
+        return {
+          id: group.id,
+          vessel: group.vessel,
+          position: group.position,
+          from,
+          to,
+          open,
+          dateRange: formatSeaServiceRange(from, to, open),
+          sea: totals.sea,
+          standby: totals.standby,
+          yard: totals.yard,
+          watchkeeping: totals.watchkeeping,
+          total: totals.total,
+          entries: group.entries
+        };
+      })
+      .sort((a, b) => {
+        if (a.open !== b.open) return a.open ? -1 : 1;
+        const byEnd = String(b.to || b.from).localeCompare(String(a.to || a.from));
+        return byEnd || String(b.from).localeCompare(String(a.from));
+      });
+  }
+
+  // The CV's table: the chosen rows, plus a totals row over exactly those
+  // rows' entries (so with every row ticked it equals the Sea Time page).
+  function getSeaServiceSummary(source, draft) {
+    const rows = getSeaServiceRows(source).filter((row) => isChosen(draft, "seaService", row.id));
+    if (!rows.length) return null;
+    const totals = sumSeaDays(rows.flatMap((row) => row.entries));
+    return {
+      rows: rows.map(({ entries: _entries, ...row }) => row),
+      totals: {
+        sea: totals.sea,
+        standby: totals.standby,
+        yard: totals.yard,
+        watchkeeping: totals.watchkeeping,
+        total: totals.total
+      }
+    };
+  }
+
+  // Free text on the profile ("English (native), Spanish (conversational)").
+  // Split on commas and new lines that are not inside brackets.
+  function getLanguageList(profile) {
+    const text = String(profile?.languages || "").trim();
+    if (!text) return [];
+    const out = [];
+    let depth = 0;
+    let current = "";
+    for (const ch of text) {
+      if (ch === "(" || ch === "[") depth += 1;
+      if ((ch === ")" || ch === "]") && depth > 0) depth -= 1;
+      if ((ch === "," || ch === "\n" || ch === ";") && depth === 0) {
+        if (current.trim()) out.push(current.trim());
+        current = "";
+      } else {
+        current += ch;
+      }
+    }
+    if (current.trim()) out.push(current.trim());
+    return out;
   }
 
   function getSpecialistQualificationItems(source, draft) {
@@ -896,6 +1075,15 @@
       certStrip: sections.showCerts
         ? getCertStrip(source.certs.filter((c) => isChosen(draft, "certs", c.id)), 100)
         : [],
+      // Same certificates as certStrip, with "exp. Mar 2027" / "No expiry"
+      // when showCertExpiry is on ("" otherwise).
+      certList: sections.showCerts
+        ? getCertList(source.certs.filter((c) => isChosen(draft, "certs", c.id)), {
+          withExpiry: sections.showCertExpiry !== false
+        })
+        : [],
+      seaService: sections.showSeaService !== false ? getSeaServiceSummary(source, draft) : null,
+      languages: sections.showLanguages !== false ? getLanguageList(profile) : [],
       specialistQualifications: sections.showEducation
         ? getSpecialistQualificationItems(source, draft)
         : [],
@@ -914,6 +1102,95 @@
   }
 
 
+  /* ---- Published CV (audit 2026-12) -------------------------------------
+     The doc a crew member publishes to their public profile (public_cvs)
+     and that cv.html renders with renderCvHtml. Built from the SAME doc the
+     preview shows, but every field is copied by name so nothing the CV does
+     not print can leak: no vessel salary / SEA files, no signed storage
+     URLs, no private profile fields. The photo is dropped (signed URLs
+     expire, and they are private) and `hasPhoto` tells the public page to
+     put the public profile photo in `photoUrl`. Referee email addresses are
+     left off too: anon may never read sea_references.email. */
+  function pickStrings(obj, keys) {
+    const out = {};
+    keys.forEach((key) => {
+      const value = obj?.[key];
+      if (value === undefined || value === null || value === "") return;
+      out[key] = typeof value === "number" || typeof value === "boolean" ? value : String(value);
+    });
+    return out;
+  }
+
+  function buildPublishedDoc(doc) {
+    if (!doc) return null;
+    const sections = { ...getDefaultSections(), ...(doc.sections || {}) };
+    const p = doc.profile || {};
+    const profileKeys = ["name"];
+    if (sections.showContact) profileKeys.push("phone", "email", "location");
+    if (sections.showDob !== false) profileKeys.push("dob");
+    if (sections.showNationality !== false) profileKeys.push("nationality", "passportsHeld", "visasHeld");
+    if (sections.showAvailability !== false) profileKeys.push("availability");
+
+    const vesselKeys = [
+      "name", "cvRole", "cvMeta", "cvDescription", "dateRange",
+      "vessel_length", "length", "gt", "builder", "program", "flag", "vessel_type", "type"
+    ];
+
+    const published = {
+      publishedVersion: 1,
+      template: doc.template || CV_TEMPLATE,
+      profile: pickStrings(p, profileKeys),
+      photoUrl: "",
+      hasPhoto: !!doc.photoUrl,
+      headline: String(doc.headline || ""),
+      summaryParagraphs: (doc.summaryParagraphs || []).map(String),
+      certStrip: (doc.certStrip || []).map(String),
+      certList: (doc.certList || []).map((c) => ({ label: String(c.label || ""), expiry: String(c.expiry || "") })),
+      specialistQualifications: (doc.specialistQualifications || []).map((q) =>
+        pickStrings(q, ["year", "title", "org", "detail"])
+      ),
+      highlights: (doc.highlights || []).map(String),
+      references: (doc.references || []).map((r) => pickStrings(r, ["name", "detail"])),
+      hobbies: (doc.hobbies || []).map((h) =>
+        typeof h === "string"
+          ? { title: h, highlights: [] }
+          : { title: String(h.title || ""), highlights: (h.highlights || []).map(String) }
+      ),
+      qualities: (doc.qualities || []).map(String),
+      landExperience: (doc.landExperience || []).map((l) =>
+        pickStrings(l, ["role", "employer", "location", "description", "dateRange"])
+      ),
+      navigationCountries: (doc.navigationCountries || []).map(String),
+      seaService: doc.seaService
+        ? {
+          rows: doc.seaService.rows.map((r) =>
+            pickStrings(r, ["vessel", "position", "dateRange", "sea", "standby", "yard", "watchkeeping", "total"])
+          ),
+          totals: pickStrings(doc.seaService.totals, ["sea", "standby", "yard", "watchkeeping", "total"])
+        }
+        : null,
+      languages: (doc.languages || []).map(String),
+      vessels: (doc.vessels || []).map((v) => pickStrings(v, vesselKeys)),
+      qrUrl: String(doc.qrUrl || ""),
+      sections
+    };
+    return published;
+  }
+
+  // JSON with sorted keys: Postgres jsonb reorders object keys, so a plain
+  // JSON.stringify comparison of the stored doc would always "differ".
+  function stableStringify(value) {
+    if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
+    if (value && typeof value === "object") {
+      return `{${Object.keys(value)
+        .filter((key) => value[key] !== undefined)
+        .sort()
+        .map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`)
+        .join(",")}}`;
+    }
+    return JSON.stringify(value ?? null);
+  }
+
   window.SeavCvModel = {
     normalizeCode, escapeHtml, formatCvDate, formatCvDateRange, formatYear,
     splitParagraphs, splitBullets, sortByDateDesc, compareVesselsChronologicalDesc,
@@ -927,6 +1204,9 @@
     getHobbyItems, getChoiceItems, isChosen, CHOICE_GROUPS,
     getCvQualities, getQualityLabels, getLandItems,
     getNavigationCountries, getNavigationCountryNames,
+    getCertList, getCertExpiryText, formatShortMonthYear,
+    getSeaServiceRows, getSeaServiceSummary, getLanguageList,
+    buildPublishedDoc, stableStringify,
     buildCvDocument, CV_TEMPLATE, CV_TEMPLATES, isValidTemplate, LOGO_SRC
   };
 })();

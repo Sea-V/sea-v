@@ -33,6 +33,16 @@
 html.auth-pending body:not(.app-page) {
   opacity: 0;
   pointer-events: none;
+  /* v648 (audit): a cap. If the auth script never finishes (CDN blocked,
+     script error), the login form still appears instead of a blank page. */
+  animation: seav-auth-reveal 0.2s ease var(--seav-auth-reveal-delay) forwards;
+}
+
+@keyframes seav-auth-reveal {
+  to {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 html:not(.auth-pending) body {
