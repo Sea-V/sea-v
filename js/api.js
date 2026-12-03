@@ -1571,6 +1571,19 @@ const SeavAPI = {
       return path;
     },
 
+    // v650: the guide's optional "How did you hear about SEA-V?" answer.
+    // One column, private (no anon grant); the admin page sees counts only.
+    async saveHeardFrom(value) {
+      const allowed = ["instagram", "friend", "training_school", "crew_group", "agency", "search", "other"];
+      if (!allowed.includes(value)) throw new Error("Unknown answer.");
+      const client = window.SeavSupabase;
+      const userId = await resolveAuthUserId();
+      if (!client || !userId) throw new Error("Sign in required.");
+      const { error } = await client.from("profile").update({ heard_from: value }).eq("user_id", userId);
+      if (error) throw error;
+      return value;
+    },
+
     // v648: the CV a crew member PUBLISHES for employers (public_cvs). `doc`
     // is the rendered CV model, only what they chose to show. Visitors read
     // it through get_public_cv, which returns nothing while the profile is

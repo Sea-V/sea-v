@@ -24,10 +24,10 @@
   ></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="/favicon.ico?v=649" sizes="any" />
-  <link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png?v=649" />
-  <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png?v=649" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png?v=649" />
+  <link rel="icon" href="/favicon.ico?v=650" sizes="any" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png?v=650" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png?v=650" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png?v=650" />
   <meta name="theme-color" content="#071019" />
 
   <title>SEA-V • Public Profile</title>
@@ -39,11 +39,11 @@
     them a shared profile link showed no image and a bare "SEA-V • Public
     Profile" title — worse, some previewers fall back to a plain
     initial-in-a-circle placeholder when og:image is missing entirely.
-    This isn't personalized per-crew-member (that needs a server-side/edge
-    function to inject each person's name+photo before the crawler request
-    reaches this static file — a bigger post-launch project) but it turns
-    every shared link into a real, tappable branded card instead of
-    nothing. og:url intentionally points at the site root, not a specific
+    v650: link-preview crawlers (facebookexternalhit, WhatsApp, Slackbot,
+    LinkedInBot...) no longer see this file for /u/:username: vercel.json
+    sends them to api/profile-preview.js, which answers with the crew
+    member's name, role and photo. People and search engines still get
+    this file, so these generic tags remain the fallback. og:url intentionally points at the site root, not a specific
     /u/:username, since this same file serves every profile.
   -->
   <meta property="og:type" content="website" />
@@ -68,7 +68,7 @@
     knows to keep the leading slash on this file — don't "simplify" these
     back to relative.
   -->
-  <link rel="stylesheet" href="/styles.css?v=649" />
+  <link rel="stylesheet" href="/styles.css?v=650" />
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -80,28 +80,28 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="/js/feedback.js?v=649" defer></script>
-  <script src="/js/core.js?v=649" defer></script>
-  <script src="/js/seav-data.js?v=649" defer></script>
-  <script src="/js/seav-badges.js?v=649" defer></script>
+  <script src="/js/feedback.js?v=650" defer></script>
+  <script src="/js/core.js?v=650" defer></script>
+  <script src="/js/seav-data.js?v=650" defer></script>
+  <script src="/js/seav-badges.js?v=650" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
-  <script src="/js/seav-config.js?v=649"></script>
-  <script src="/js/supabase.js?v=649" defer></script>
-  <script src="/js/auth.js?v=649"></script>
-  <script src="/js/api-core.js?v=649" defer></script>
-  <script src="/js/api-mappers.js?v=649" defer></script>
-  <script src="/js/api.js?v=649" defer></script>
+  <script src="/js/seav-config.js?v=650"></script>
+  <script src="/js/supabase.js?v=650" defer></script>
+  <script src="/js/auth.js?v=650"></script>
+  <script src="/js/api-core.js?v=650" defer></script>
+  <script src="/js/api-mappers.js?v=650" defer></script>
+  <script src="/js/api.js?v=650" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" crossorigin="anonymous" defer></script>
-  <script src="/js/navigation-ports.js?v=649" defer></script>
-  <script src="/js/navigation-helpers.js?v=649" defer></script>
-  <script src="/js/navigation-passage.js?v=649" defer></script>
-  <script src="/js/public-profile-utils.js?v=649" defer></script>
-  <script src="/js/seav-photo-strip.js?v=649" defer></script>
-  <script src="/js/seav-qualities.js?v=649" defer></script>
-  <script src="/js/seav-cards.js?v=649" defer></script>
-  <script src="/js/public-profile-sections.js?v=649" defer></script>
-  <script src="/js/public-profile-modern.js?v=649" defer></script>
-  <script src="/js/public-profile.js?v=649" defer></script>
+  <script src="/js/navigation-ports.js?v=650" defer></script>
+  <script src="/js/navigation-helpers.js?v=650" defer></script>
+  <script src="/js/navigation-passage.js?v=650" defer></script>
+  <script src="/js/public-profile-utils.js?v=650" defer></script>
+  <script src="/js/seav-photo-strip.js?v=650" defer></script>
+  <script src="/js/seav-qualities.js?v=650" defer></script>
+  <script src="/js/seav-cards.js?v=650" defer></script>
+  <script src="/js/public-profile-sections.js?v=650" defer></script>
+  <script src="/js/public-profile-modern.js?v=650" defer></script>
+  <script src="/js/public-profile.js?v=650" defer></script>
 </head>
 
 <body class="public-page public-profile-page pp-look-new">
@@ -396,6 +396,7 @@
               <nav class="public-profile-footer-links" aria-label="About SEA-V">
                 <a href="/about.html">About</a>
                 <a href="/privacy.html">Privacy</a>
+                <a href="https://www.instagram.com/seav_crew/" target="_blank" rel="noopener" aria-label="SEA-V on Instagram (opens in a new tab)">Instagram</a>
               </nav>
             </footer>
 

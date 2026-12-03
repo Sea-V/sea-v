@@ -631,6 +631,23 @@ async function testCvDraftsPrivate(config) {
   return false;
 }
 
+// v650: the guide's "how did you hear" answer is private, and the admin
+// growth counts are callable only by signed-in admins (null for others).
+async function testHeardFromPrivate(config) {
+  let ok = true;
+  const col = await restGet(config, "profile", "select=heard_from&limit=1");
+  if (col.status === 401 || col.status === 403) console.log(`✓ profile.heard_from hidden from anon  ${col.status}  OK`);
+  else { console.log(`✗ profile.heard_from readable by anon  ${col.status}  FAIL`); ok = false; }
+  const res = await fetch(`${config.url}/rest/v1/rpc/admin_growth_stats`, {
+    method: "POST",
+    headers: { apikey: config.key, Authorization: `Bearer ${config.key}`, "Content-Type": "application/json" },
+    body: "{}"
+  });
+  if (res.status === 401 || res.status === 403) console.log(`✓ admin_growth_stats refused to anon  ${res.status}  OK`);
+  else { console.log(`✗ admin_growth_stats returned ${res.status} to anon  FAIL`); ok = false; }
+  return ok;
+}
+
 // v648: published CVs are read only through get_public_cv (never the table),
 // and the testimonial blob stays private while its status is public.
 async function testPublishedCvPrivate(config) {
@@ -1076,7 +1093,7 @@ async function main() {
     certificateColumnsSafe = await testCertificateColumns(config);
     columnDriftSafe = testPublicColumnDrift();
     statusGatesSafe = (await testPublicStatusGates(config)) && (await testPublicStorageReads(config));
-    cvDraftsSafe = (await testCvDraftsPrivate(config)) && (await testLastVisitPrivate(config)) && (await testCvReadLogPrivate(config)) && (await testPublishedCvPrivate(config));
+    cvDraftsSafe = (await testCvDraftsPrivate(config)) && (await testLastVisitPrivate(config)) && (await testCvReadLogPrivate(config)) && (await testPublishedCvPrivate(config)) && (await testHeardFromPrivate(config));
   }
 
   if (step === "all") {

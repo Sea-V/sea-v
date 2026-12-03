@@ -231,3 +231,36 @@
 .admin-directory-values { margin: 0; color: var(--seav-meta-desc-color); }
 .admin-directory-values strong { color: var(--seav-field-value-color); }
 .admin-directory-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* v650: Growth counts (admin_growth_stats) above the bug reports. */
+.admin-growth { display: grid; gap: 12px; margin-bottom: 28px; }
+.admin-growth[hidden] { display: none; }
+.admin-growth h3,
+.admin-reports-title { margin: 0; }
+.admin-reports-title { margin-bottom: 12px; }
+.admin-growth-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--admin-growth-col-min), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.admin-growth-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+}
+.admin-growth-table caption {
+  padding-bottom: 6px;
+  color: var(--seav-field-label-color);
+  font-weight: var(--font-weight-title);
+  text-align: left;
+}
+.admin-growth-table th,
+.admin-growth-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--bridge-rule, rgb(var(--seav-ink-rgb) / 0.12));
+  text-align: left;
+}
+.admin-growth-table th { color: var(--seav-meta-muted-color); font-weight: var(--font-weight-body); }
+.admin-growth-table td:last-child,
+.admin-growth-table th:last-child { text-align: right; }

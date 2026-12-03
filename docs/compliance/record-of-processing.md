@@ -97,6 +97,14 @@ is kept. The ICO can ask to see it.
 | **Retention** | Anthropic deletes inputs and outputs within 30 days, with exceptions for legal requirements and Usage Policy enforcement. SEA-V keeps the file only if the member adds it to a record. `cv_read_log` rows are removed by the read functions |
 | **Automated decisions** | None: nothing is saved until the member checks it |
 
+## 4c. How members heard about SEA-V (added 2026-12-04, v650)
+
+- **Data:** `profile.heard_from`, one of instagram / friend / training_school / crew_group / agency / search / other, or empty. Optional question in the welcome guide; skipping stores nothing. `profile.crew_path` (worked on a vessel before) is also counted.
+- **Purpose:** knowing which channels bring members (Instagram strategy).
+- **Lawful basis:** legitimate interests (running and promoting a free service); optional to answer.
+- **Who sees it:** the member's own row only; admins see TOTALS through `admin_growth_stats()` (counts, no names or ids). Never public, never granted to anon.
+- **Retention:** with the account; deleted with it.
+
 ## 5. Security and error monitoring
 
 | | |

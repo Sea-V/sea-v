@@ -1,5 +1,10 @@
 {
   "rewrites": [
+    {
+      "source": "/u/:username",
+      "has": [{ "type": "header", "key": "user-agent", "value": "^(WhatsApp/.*|.*(facebookexternalhit|Facebot|meta-externalagent|Twitterbot|Slackbot|LinkedInBot|TelegramBot|Discordbot|Pinterestbot|SkypeUriPreview|redditbot).*)$" }],
+      "destination": "/api/profile-preview?u=:username"
+    },
     { "source": "/u/:username", "destination": "/public-profile.html?u=:username" }
   ],
   "headers": [

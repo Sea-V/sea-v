@@ -154,7 +154,7 @@ thing most easily broken by an agent that starts editing without looking.
 10px out of line.
 
 ## Current state (2026-09-26)
-- HEAD = **v649**. Jack pushes every commit himself from
+- HEAD = **v650**. Jack pushes every commit himself from
   Cursor — this sandbox cannot push (403), and committing from it leaves stale
   `.git/*.lock` files it has no permission to delete. **Write files here;
   commit in Cursor.**
@@ -1670,6 +1670,17 @@ A two-reviewer deep review of the dashboard (2026-11-06). Fixed here:
 **Public profile panel, same version (Jack's picture):** two columns when open, colours + layout | link name + link, one column at <=760px. Colour swatches are little rectangles.
 **Checklist removed, same version.** Jack: remove it and "really think about it" later. "Your first yacht" and its code are gone from the dashboard and guide; last in git at v622. `profile.crew101` stays, empty on all 15 rows (checked), and test-supabase still probes it; privacy policy and record no longer list it. To rebuild it, start from what it should be for, not the old code.
 **Jack said "do what you think is best" on the rest:** the title tick is deleted. Left as they are: the vessel photo crop, and Senses' builder (Lürssen, Wikidata). COLREGs stays a link under Regulations.
+
+### Shipped 2026-12-04 (v650) — Instagram groundwork
+- **DB, LIVE** (`docs/schema-heard-from-and-admin-growth.sql`, smoke-tested as the real role, advisors 23/23, `testHeardFromPrivate`): `profile.heard_from` (instagram / friend / training_school / crew_group / agency / search / other, or null), private, authenticated column grants added; `admin_growth_stats()` = public invoker wrapper over definer `private.admin_growth_stats()`, null for non-admins, counts only (members, sign-ups last 7 days + 12 weeks, public profiles, CVs published, heard_from + crew_path breakdowns).
+- Guide step 1: optional "How did you hear about SEA-V?" select; saved by `SeavAPI.saveHeardFrom` (one column) after the profile save, failure only warns.
+- Admin page: "Growth" section above the reports (title now "Admin").
+- **Per-profile link previews:** `api/profile-preview.js` (Vercel Node function) returns og/twitter tags with the crew member's name, rank, availability/location/nationality and a 7-day signed profile photo (fallback og-share-card). vercel.json sends ONLY preview crawlers there via a `has` user-agent rewrite (`^(WhatsApp/.*|.*(facebookexternalhit|Facebot|meta-externalagent|Twitterbot|Slackbot|LinkedInBot|TelegramBot|Discordbot|Pinterestbot|SkypeUriPreview|redditbot).*)$`); people, search engines and Instagram's in-app browser (UA contains "Instagram", deliberately not matched) still get the static page. Tested locally in node (real profile, unknown, hostile, empty; signed photo 200 image/jpeg). **Not verified on Vercel:** that api/ deploys as a function on this project (the Vercel connector here sees no projects) and that `has` regex matches. Check after deploy: `curl -A 'facebookexternalhit/1.1' https://www.sea-v.com/u/jack-sorrell | grep og:title`. Netlify config not changed.
+- privacy.html ("Welcome guide answers", totals-only purpose, dated 4 Dec 2026) and record of processing 4c.
+- Footer Instagram link to @seav_crew (instagram.com/seav_crew) on index, signup, about, contact, privacy, terms and the public profile.
+
+### Instagram strategy 2026-12-04 (doc only, nothing built)
+Jack: advertise on Instagram. Private doc "SEA-V Instagram Strategy": https://claude.ai/artifact/YPwtLpwEfdznBWWzrN8kyR. Key calls in it: name advice (Sea-V Pages / SEAVIO) BEFORE paid ads or print; NO Meta Pixel (no-cookie promise); green crew first, ads from early March for the Med hiring peak; carousel pptx has stale claims (tiers, 13 badges, "maritime career platform"). Site work it proposes, not started: "How did you hear about SEA-V?" guide question, sign-up / public / CV counts on admin, footer Instagram link to the new account, per-profile share previews, iPhone in-app-browser sign-up test.
 
 ### Shipped 2026-12-04 (v649) — consent link restyled
 Jack: the "How this works" link under the document / CV upload consent tick was a bare `<a>` (browser visited purple). Now `a.du-consent-link` (doc-drop.css, tokens `--du-consent-link-*`): "How we handle your file", accent colour, soft underline, small arrow icon, opens privacy.html#document-reading in a NEW tab so the chosen file and ticks survive. Same markup in js/cv-upload.js and js/seav-doc-drop.js (the only two). Other links on those pages already had classes. Checked on a harness in Dark.

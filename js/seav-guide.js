@@ -20,7 +20,7 @@
     yacht: "", directory: null, yachtRole: "", from: "", to: "", current: true,
     certCode: "", issued: "", expiry: "",
     landRole: "", landEmployer: "", landFrom: "", landTo: "", landCurrent: false, landQualities: [],
-    skillTitle: "", skillCategory: "", skillIssuer: ""
+    skillTitle: "", skillCategory: "", skillIssuer: "", heardFrom: ""
   };
   const guide = { ...GUIDE_START };
   // The site's year / month / day selects, by the guide field each one fills.
@@ -112,9 +112,29 @@
             <button type="button" class="guide-choice" data-path="green" aria-pressed="${guide.path === "green"}"><strong>Not yet</strong><small>We'll help you show what you bring from ashore, and what to get before your first job.</small></button>
           </div>
         </fieldset>
+        <label><span class="guide-label-row">How did you hear about SEA-V? <small class="guide-optional">Optional</small></span>
+          <select data-f="heardFrom">${heardFromOptionsHtml()}</select></label>
         <p class="guide-error" id="guideError" role="alert" hidden></p>
         <div class="guide-actions"><button type="submit" class="btn-blue">Continue</button>${skipButton}</div>
       </form>`;
+  }
+
+  // v650: one optional question so SEA-V can tell which channels bring crew
+  // (Instagram strategy, 2026-12-04). Private; only counts reach the admin page.
+  const HEARD_FROM = [
+    ["instagram", "Instagram"],
+    ["friend", "A friend or crewmate"],
+    ["training_school", "A training school"],
+    ["crew_group", "A crew group online"],
+    ["agency", "A crew agency"],
+    ["search", "A web search"],
+    ["other", "Somewhere else"]
+  ];
+
+  function heardFromOptionsHtml() {
+    return [`<option value="">Choose one, or leave blank</option>`]
+      .concat(HEARD_FROM.map(([value, label]) => `<option value="${value}" ${guide.heardFrom === value ? "selected" : ""}>${esc(label)}</option>`))
+      .join("");
   }
 
   function directoryNote() {
@@ -350,6 +370,13 @@
         await window.SeavAPI.saveCrewPath(guide.path);
       } catch (err) {
         console.warn("[SEA-V] Guide: crew path not saved:", err);
+      }
+    }
+    if (guide.heardFrom) {
+      try {
+        await window.SeavAPI.saveHeardFrom(guide.heardFrom);
+      } catch (err) {
+        console.warn("[SEA-V] Guide: heard-from answer not saved:", err);
       }
     }
   }

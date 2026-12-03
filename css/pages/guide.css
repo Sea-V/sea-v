@@ -194,3 +194,14 @@ body.seav-guide-open .app-topbar :is(.nav-left, .nav-right) { visibility: hidden
   border-color: var(--seav-progress-fill);
   color: var(--seav-progress-fill);
 }
+
+/* v650: "How did you hear about SEA-V?" — the label row carries an
+   "Optional" note beside the question (labels here are grid, so the note
+   needs its own inline wrapper). */
+.guide-label-row { display: inline; }
+html body.app-page .guide-form .guide-optional {
+  margin-left: 6px;
+  color: var(--seav-note-color);
+  font-size: var(--type-caption) !important;
+  font-weight: var(--font-weight-body);
+}

@@ -341,6 +341,68 @@
     });
   }
 
+  /* ---------- Growth (v650) ---------- */
+  // Counts from admin_growth_stats() (null unless this account is an admin).
+  const HEARD_FROM_LABELS = {
+    instagram: "Instagram",
+    friend: "A friend or crewmate",
+    training_school: "A training school",
+    crew_group: "A crew group online",
+    agency: "A crew agency",
+    search: "A web search",
+    other: "Somewhere else",
+    not_answered: "Not answered"
+  };
+  const CREW_PATH_LABELS = { yacht: "Worked on a vessel", green: "Not yet (green crew)", not_answered: "Not answered" };
+
+  // week_start is a plain YYYY-MM-DD: read it as that calendar day, not UTC
+  // midnight (which shows the day before west of the UK).
+  function formatWeek(day) {
+    const d = window.SeavData?.parseDateOnly?.(day) || new Date(`${day}T00:00:00`);
+    if (!d || Number.isNaN(d.getTime())) return String(day || "");
+    return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  function kpiBox(num, label) {
+    return `<div class="admin-kpi-box"><span class="kpi-num">${esc(num)}</span><span class="kpi-label">${esc(label)}</span></div>`;
+  }
+
+  function breakdownTable(title, counts, labels) {
+    const rows = Object.entries(counts || {})
+      .sort((a, b) => (a[0] === "not_answered") - (b[0] === "not_answered") || b[1] - a[1])
+      .map(([key, n]) => `<tr><td>${esc(labels[key] || key)}</td><td>${esc(n)}</td></tr>`)
+      .join("");
+    return `<table class="admin-growth-table"><caption>${esc(title)}</caption>
+      <thead><tr><th scope="col">Answer</th><th scope="col">Members</th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="2">Nothing yet</td></tr>`}</tbody></table>`;
+  }
+
+  async function loadGrowth(client) {
+    const section = document.getElementById("adminGrowth");
+    if (!section) return;
+    const { data, error } = await client.rpc("admin_growth_stats");
+    if (error || !data) {
+      if (error) console.warn("[SEA-V Admin] growth stats failed:", error);
+      return;
+    }
+    document.getElementById("adminGrowthKpis").innerHTML = [
+      kpiBox(data.members ?? 0, "Members"),
+      kpiBox(data.signups_last_7_days ?? 0, "Sign-ups, last 7 days"),
+      kpiBox(data.public_profiles ?? 0, "Public profiles on"),
+      kpiBox(data.cvs_published ?? 0, "CVs published")
+    ].join("");
+    const weeks = (data.weeks || [])
+      .map((w) => `<tr><td>${esc(formatWeek(w.week_start))}</td><td>${esc(w.signups)}</td></tr>`)
+      .join("");
+    document.getElementById("adminGrowthTables").innerHTML = `
+      <table class="admin-growth-table"><caption>Sign-ups by week (Monday start)</caption>
+        <thead><tr><th scope="col">Week of</th><th scope="col">Sign-ups</th></tr></thead>
+        <tbody>${weeks}</tbody></table>
+      ${breakdownTable("How they heard about SEA-V", data.heard_from, HEARD_FROM_LABELS)}
+      ${breakdownTable("Worked on a vessel before?", data.crew_path, CREW_PATH_LABELS)}`;
+    section.hidden = false;
+  }
+
   async function init() {
     wireLogout();
 
@@ -374,6 +436,7 @@
     }
 
     showContent();
+    await loadGrowth(client);
     await loadReports();
     await loadDirectoryFlags();
     document.getElementById("adminDirectoryList")?.addEventListener("click", handleDirectoryAction);
