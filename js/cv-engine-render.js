@@ -59,9 +59,9 @@
   }
 
   function renderSeavExperience(vessels) {
-    if (!vessels.length) {
-      return `<p class="cv-empty-copy">Include at least one vessel in the CV editor.</p>`;
-    }
+    // No vessels yet (green crew): the section is left out of the CV
+    // altogether. The editor's "Vessel experience" group says how to add one.
+    if (!vessels.length) return "";
 
     return vessels
       .map((vessel) => {
@@ -328,10 +328,10 @@
               </div>
             </header>
 
-            <section class="cv-seav-main">
+            ${doc.vessels.length ? `<section class="cv-seav-main">
               <h2 class="cv-seav-section-title">Yachting Experience</h2>
               ${renderSeavExperience(doc.vessels)}
-            </section>
+            </section>` : ""}
 
             ${sections.showSeaService !== false ? renderSeavSeaService(doc.seaService) : ""}
 

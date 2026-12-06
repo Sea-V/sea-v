@@ -390,16 +390,9 @@
       parts.push(paragraph(p, { size: 20 }, { spacingAfter: 140 }));
     });
 
-    parts.push(sectionHeading("Yachting Experience"));
-    if (!doc.vessels?.length) {
-      parts.push(
-        paragraph(
-          "Include at least one vessel in the CV editor.",
-          { italic: true, size: 20, color: MUTED },
-          { spacingAfter: 140 }
-        )
-      );
-    } else {
+    // No vessels yet (green crew): leave the section out, as the preview does.
+    if (doc.vessels?.length) {
+      parts.push(sectionHeading("Yachting Experience"));
       doc.vessels.forEach((vessel) => {
         const role = vessel.cvRole || "Crew member";
         const titleLine = [vessel.dateRange, role, vessel.name || "Yacht"].filter(Boolean).join("   |   ");

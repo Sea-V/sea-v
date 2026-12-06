@@ -520,6 +520,7 @@
   // vessel card is "Your first yacht" and the ticket card "Your first
   // tickets". Same grid, same card style; both switch back by themselves.
   // The rules are SeavData.computeFirstYachtReadiness / computeFirstTickets.
+  // An "Add" row opens that page's add form straight away (?add=1, core.js).
   // ---------------------------------------------------------------
 
   function greenInputs() {
@@ -571,7 +572,7 @@
         return `<li class="dash-ready-row ${state}">
           <span class="dash-ready-mark" aria-hidden="true">${mark}</span>
           <span class="dash-ready-copy"><strong class="dash-panel-name">${esc(row.label)}</strong><small class="dash-panel-sub">${esc(row.detail)}</small></span>
-          ${row.done ? `<span class="dash-sr-only">Done</span>` : `<a class="dash-panel-more" href="${esc(row.href)}">${esc(row.linkLabel)}<span class="dash-sr-only">: ${esc(row.label)}</span></a>`}
+          ${row.done ? `<span class="dash-sr-only">Done</span>` : `<a class="dash-panel-more" href="${esc(row.linkLabel === "Add" && /\.html$/.test(row.href) ? `${row.href}?add=1` : row.href)}">${esc(row.linkLabel)}<span class="dash-sr-only">: ${esc(row.label)}</span></a>`}
         </li>`;
       })
       .join("");

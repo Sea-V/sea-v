@@ -154,7 +154,7 @@ thing most easily broken by an agent that starts editing without looking.
 10px out of line.
 
 ## Current state (2026-09-26)
-- HEAD = **v650**. Jack pushes every commit himself from
+- HEAD = **v651**. Jack pushes every commit himself from
   Cursor — this sandbox cannot push (403), and committing from it leaves stale
   `.git/*.lock` files it has no permission to delete. **Write files here;
   commit in Cursor.**
@@ -1342,8 +1342,8 @@ Jack picked the top three "next level" ideas, 2026-10-08:
     `seav_cron_token` checked by service-role-only `verify_cron_token`),
     digest at 90 and 30 days, logged in `cert_reminder_log`, demo
     addresses excluded, opt-out `profile.expiry_reminders` (Profile
-    settings `#reminders`). **pg_cron job `seav-cert-reminders` is
-    INACTIVE** — switch on when Jack agrees:
+    settings `#reminders`). **pg_cron job `seav-cert-reminders` was
+    INACTIVE until 2026-12-04, when Jack switched it ON** (daily 06:00 UTC; dry run that day: 0 due). To switch off: active := false in
     `select cron.alter_job((select jobid from cron.job where jobname='seav-cert-reminders'), active := true);`
     Dry run (`{"dryRun":true}` via pg_net) works; no real email sent yet.
   - **Sea service testimonials** — `docs/schema-sea-service-testimonials.sql`,
@@ -1670,6 +1670,16 @@ A two-reviewer deep review of the dashboard (2026-11-06). Fixed here:
 **Public profile panel, same version (Jack's picture):** two columns when open, colours + layout | link name + link, one column at <=760px. Colour swatches are little rectangles.
 **Checklist removed, same version.** Jack: remove it and "really think about it" later. "Your first yacht" and its code are gone from the dashboard and guide; last in git at v622. `profile.crew101` stays, empty on all 15 rows (checked), and test-supabase still probes it; privacy policy and record no longer list it. To rebuild it, start from what it should be for, not the old code.
 **Jack said "do what you think is best" on the rest:** the title tick is deleted. Left as they are: the vessel photo crop, and Senses' builder (Lürssen, Wikidata). COLREGs stays a link under Regulations.
+
+### Shipped 2026-12-07 (v651) — fixes from a green-crew run on the admin account
+Jack: wipe the admin account and test it as a green crew member, saving screenshots of every stage for adverts and manuals. All records and 5 files deleted (login, admin access, username kept); then guide (Not yet path, job ashore) -> dashboard -> specialist qual -> interest -> STCW BST + ENG1 -> profile + photo -> public profile on -> CV generator -> publish -> employer view, every save checked in the DB. Screenshots: `Claude outputs/green-crew-walkthrough/01-...13-` (800px wide, browser pane; files named BEFORE-FIX show the bugs below). **The admin account is now "Sam Green", username `sam-green`, public, with a published CV (fictional +44 7700 phone).** `sam-green` added to `EXAMPLE_PROFILE_USERNAMES` (Example note + noindex).
+- **Public profile hid every full STCW BST** (live since at least v563): `isSuppressedAdditionalCert` hid any name matching "basic safety training"/BST, meant for legacy free-text rows; the catalogue's own `STCW BST` matched too. jack-sorrell, daniel-whitfield and sam-green all lost it. Now skipped when code is `STCW BST`.
+- **A CV with no vessels printed "Include at least one vessel in the CV editor." under a Yachting Experience heading** (preview, PDF, Word, and the published cv.html). The section is now left out when there are no vessels (cv-engine-render.js, cv-export-docx.js).
+- **`+ Add` / `?add=1` did nothing when the records came from the cache**: `openThisPageAddForm` clicked the page's Add button inside core.js's DOMContentLoaded, before initModals and the page script had wired it. Now `setTimeout(run, 0)`. Reproduced live on Hobbies.
+- Dashboard "Let's get you hired" Add links now open the form (`?add=1`).
+- **Privacy policy matched to published CVs** (Jack: "Update the privacy policy"; behaviour unchanged): privacy.html section 05 said DOB, phone and email were "never shown publicly", but a published CV (v648) shows phone/email when Contact details is on and month/year of birth (Date of birth on by default). Now "Never shown on your public profile" plus an "If you publish a CV" bullet; also the switch is on the dashboard, not Profile. Dated 7 Dec 2026. The publish confirm now states the DOB line too (`dobLine`, cv-generator.js). Record of processing row 2 updated.
+**Seen, not fixed (for Jack):** profile page greets a brand-new member with "Profile saved — click Edit profile"; Your CV card wants "A reference" (5 of 6) while the first-vessel card reads 7 of 7; Profile "Rank" is free text (the guide uses the position list); "Highest ticket you hold" lists certificates not held; empty Certificates shows Download all / Share all; "Add from a document" panel stays open after the first record; raw browser "Choose file" button there; cert pill "Expires Soon" (title case, and the computed status is stored in the row); modal titles "Add / edit ..."; guide's job "Where" saves to employer, location blank.
+Checked: lint, test-site (static + 27 HTTP), BST rule and CV render in node. The +Add fix and BST fix are not seen live until deployed.
 
 ### Shipped 2026-12-04 (v650) — Instagram groundwork
 - **DB, LIVE** (`docs/schema-heard-from-and-admin-growth.sql`, smoke-tested as the real role, advisors 23/23, `testHeardFromPrivate`): `profile.heard_from` (instagram / friend / training_school / crew_group / agency / search / other, or null), private, authenticated column grants added; `admin_growth_stats()` = public invoker wrapper over definer `private.admin_growth_stats()`, null for non-admins, counts only (members, sign-ups last 7 days + 12 weeks, public profiles, CVs published, heard_from + crew_path breakdowns).

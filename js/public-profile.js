@@ -133,7 +133,7 @@
     // v647: demo accounts that are public, labelled so no visitor mistakes
     // them for real crew (Jack, 2026-12-04: "Label as examples"). Matched by
     // username; add one here if another demo profile is made public.
-    const EXAMPLE_PROFILE_USERNAMES = ["daniel-whitfield", "alex-tester"];
+    const EXAMPLE_PROFILE_USERNAMES = ["daniel-whitfield", "alex-tester", "sam-green"];
 
     function markExampleProfile(profile) {
       const isExample = EXAMPLE_PROFILE_USERNAMES.includes(String(profile?.username || "").toLowerCase());

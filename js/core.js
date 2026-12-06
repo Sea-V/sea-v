@@ -1228,7 +1228,11 @@ function renderAccountMenu() {
       }
     };
     // Forms fill their pickers (vessels, positions) from the loaded records.
-    if (window.SeavState?.ready) run();
+    // Wait one tick even when the records are already here (served from the
+    // cache): this runs inside core.js's DOMContentLoaded handler, before
+    // initModals and before the page's own script has wired its Add button,
+    // so a click now would do nothing.
+    if (window.SeavState?.ready) window.setTimeout(run, 0);
     else {
       let done = false;
       const once = () => { if (!done) { done = true; run(); } };

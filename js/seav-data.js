@@ -765,7 +765,10 @@
 
     if (getMandatoryCertTemplate(code) && !cert.isMandatory) return true;
 
-    if (/basic safety training|\(\s*bst\s*\)|\bbst\b/.test(name)) return true;
+    // Legacy free-text BST rows only. The catalogue's own full BST
+    // (code "STCW BST") is a real certificate and must show: this rule hid
+    // it on every public profile until 2026-12-07.
+    if (code !== "STCW BST" && /basic safety training|\(\s*bst\s*\)|\bbst\b/.test(name)) return true;
 
     if (/security awareness|proficiency in security awareness/.test(name) && code !== "PSA") {
       return true;

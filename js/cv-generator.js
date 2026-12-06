@@ -1054,10 +1054,14 @@
       const contactLine = sections.showContact
         ? "Your phone number and email address ARE included, because Contact details are switched on (Personal info)."
         : "Your phone number and email address are left off, because Contact details are switched off.";
+      // The privacy policy (section 05) promises the publish step says this.
+      const dobLine = sections.showDob !== false
+        ? "Your month and year of birth ARE included, because Date of birth is switched on (Personal info)."
+        : "Your date of birth is left off, because Date of birth is switched off.";
       const ok = window.confirm(
         "Publish this CV to your public profile?\n\n" +
           "Anyone who can see your public profile will be able to open and download it, exactly as it looks here. " +
-          `${contactLine}\n\n` +
+          `${contactLine} ${dobLine}\n\n` +
           "Your photo is the one on your public profile. Referee email addresses are never published.\n\n" +
           "You can update or remove it at any time."
       );
