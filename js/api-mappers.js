@@ -736,6 +736,7 @@ function mapSpecialistQualificationFromSupabase(row) {
     status: row.status || "Self-declared",
     notes: row.notes || "",
     attachment: row.attachment || null,
+    photos: Array.isArray(row.photos) ? row.photos : [],
     qualities: Array.isArray(row.qualities) ? row.qualities : [],
     createdAt: row.created_at || "",
     updatedAt: row.updated_at || ""
@@ -753,13 +754,19 @@ function mapSpecialistQualificationToSupabase(item) {
     status: item.status || "Self-declared",
     notes: item.notes || "",
     attachment: sanitizeFileForStorage(item.attachment, STORAGE_BUCKETS.SPECIALIST_QUALIFICATION_FILES),
+    // v652: captioned photos, public. Only sent when the caller carries
+    // them, so a save from a path that never loaded photos (document
+    // reading, CV upload) cannot blank them.
+    ...(Array.isArray(item.photos)
+      ? { photos: sanitizeFileArrayForStorage(item.photos, STORAGE_BUCKETS.SPECIALIST_QUALIFICATION_FILES).slice(0, 4) }
+      : {}),
     qualities: SD().normalizeQualities ? SD().normalizeQualities(item.qualities) : [],
     updated_at: new Date().toISOString()
   };
 }
 
 // v572: land-based experience (jobs ashore). attachment = an optional
-// reference letter, private (no anon grant).
+// reference letter, private (no anon grant). photos (v652) are public.
 function mapLandExperienceFromSupabase(row) {
   return {
     id: row.id,
@@ -772,6 +779,7 @@ function mapLandExperienceFromSupabase(row) {
     description: row.description || "",
     qualities: Array.isArray(row.qualities) ? row.qualities : [],
     attachment: row.attachment || null,
+    photos: Array.isArray(row.photos) ? row.photos : [],
     createdAt: row.created_at || "",
     updatedAt: row.updated_at || ""
   };
@@ -789,6 +797,10 @@ function mapLandExperienceToSupabase(item) {
     description: item.description || "",
     qualities: SD().normalizeQualities ? SD().normalizeQualities(item.qualities) : [],
     attachment: sanitizeFileForStorage(item.attachment, STORAGE_BUCKETS.LAND_EXPERIENCE_FILES),
+    // v652: captioned photos, PUBLIC (the attachment stays private).
+    ...(Array.isArray(item.photos)
+      ? { photos: sanitizeFileArrayForStorage(item.photos, STORAGE_BUCKETS.LAND_EXPERIENCE_FILES).slice(0, 4) }
+      : {}),
     updated_at: new Date().toISOString()
   };
 }

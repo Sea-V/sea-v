@@ -146,9 +146,13 @@ const ENTITY_FILE_FIELDS = {
   hobbies_interests: [
     { field: "photos", bucket: STORAGE_BUCKETS.HOBBIES_INTEREST_PHOTOS, isArray: true }
   ],
-  land_experiences: [{ field: "attachment", bucket: STORAGE_BUCKETS.LAND_EXPERIENCE_FILES }],
+  land_experiences: [
+    { field: "attachment", bucket: STORAGE_BUCKETS.LAND_EXPERIENCE_FILES },
+    { field: "photos", bucket: STORAGE_BUCKETS.LAND_EXPERIENCE_FILES, isArray: true }
+  ],
   specialist_qualifications: [
-    { field: "attachment", bucket: STORAGE_BUCKETS.SPECIALIST_QUALIFICATION_FILES }
+    { field: "attachment", bucket: STORAGE_BUCKETS.SPECIALIST_QUALIFICATION_FILES },
+    { field: "photos", bucket: STORAGE_BUCKETS.SPECIALIST_QUALIFICATION_FILES, isArray: true }
   ],
   payslips: [{ field: "attachment", bucket: STORAGE_BUCKETS.PAYSLIP_FILES }]
 };

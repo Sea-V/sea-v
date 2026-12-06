@@ -186,3 +186,97 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* =========================================================
+   Shared photo editor (v652, js/seav-photo-strip.js createEditor).
+   Same look as the onboard modal's .oe-photo-* rows; used by the
+   land-based experience and specialist qualification forms.
+   ========================================================= */
+
+.seav-photo-editor {
+  display: grid;
+  gap: 10px;
+}
+
+.seav-photo-editor-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.seav-photo-editor-title {
+  color: var(--seav-field-label-color);
+  font-weight: var(--font-weight-body);
+}
+
+.seav-photo-editor-count {
+  color: var(--seav-note-color);
+}
+
+.seav-photo-editor-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.seav-photo-editor-rows:empty {
+  display: none;
+}
+
+.seav-photo-editor-row {
+  display: grid;
+  grid-template-columns: var(--seav-photo-row-thumb) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--seav-photo-border);
+  border-radius: var(--seav-photo-radius);
+  background: var(--seav-photo-bg);
+}
+
+.seav-photo-editor-thumb {
+  display: block;
+  width: var(--seav-photo-row-thumb);
+  aspect-ratio: var(--seav-photo-thumb-ratio);
+  overflow: hidden;
+  border-radius: var(--seav-photo-radius-small);
+  background: var(--seav-photo-bg);
+}
+
+.seav-photo-editor-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.seav-photo-editor-fields {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.seav-photo-editor-fields input.is-invalid {
+  border-color: var(--seav-photo-invalid);
+}
+
+.seav-photo-editor-remove {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--seav-photo-border);
+  border-radius: 50%;
+  background: var(--seav-photo-viewer-btn-bg);
+  color: var(--seav-field-value-color);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.seav-photo-editor-remove:hover {
+  border-color: var(--seav-field-label-color);
+}
+
+.seav-photo-editor [data-pe-add]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -101,11 +101,11 @@ const PUBLIC_TABLE_SAFE_COLUMNS = {
   ].join(","),
   specialist_qualifications: [
     "id", "user_id", "category", "title", "issuing_body", "date_obtained", "expiry",
-    "status", "notes", "attachment", "qualities", "created_at", "updated_at"
+    "status", "notes", "attachment", "photos", "qualities", "created_at", "updated_at"
   ].join(","),
   land_experiences: [
     "id", "user_id", "role", "employer", "location", "date_from", "date_to", "is_current",
-    "description", "qualities", "created_at", "updated_at"
+    "description", "qualities", "photos", "created_at", "updated_at"
   ].join(","),
   tenders: [
     "id", "user_id", "name", "vessel_id", "type", "model", "length", "engine", "capacity",
@@ -732,11 +732,48 @@ async function testPublicStorageReads(config) {
   });
   if (res.ok) {
     console.log(`✓ public vessel photo signable  ${res.status}  OK`);
-    return true;
+  } else {
+    console.log(`✗ public vessel photo  ${res.status}  FAIL — visitors cannot load vessel photos`);
+    console.log("→ Check vessel_photos_public_read in docs/schema-storage-folder-only-reads.sql.");
+    return false;
   }
-  console.log(`✗ public vessel photo  ${res.status}  FAIL — visitors cannot load vessel photos`);
-  console.log("→ Check vessel_photos_public_read in docs/schema-storage-folder-only-reads.sql.");
-  return false;
+  return testPublicCaptionedPhotoReads(config);
+}
+
+// v652: captioned photos on onboard experience, land-based roles and
+// specialist qualifications must be signable by anon (onboard photos never
+// were before 2026-12-07). docs/schema-land-specialist-photos.sql.
+async function testPublicCaptionedPhotoReads(config) {
+  const tables = [
+    ["onboard_experiences", "onboard-experience-files"],
+    ["land_experiences", "land-experience-files"],
+    ["specialist_qualifications", "specialist-qualification-files"]
+  ];
+  let ok = true;
+  for (const [table, bucket] of tables) {
+    const rows = await restGet(config, table, "select=photos&limit=50");
+    const path = (Array.isArray(rows.body) ? rows.body : [])
+      .flatMap((r) => (Array.isArray(r?.photos) ? r.photos : []))
+      .map((ph) => ph?.path)
+      .find((p) => typeof p === "string" && p.includes("/"));
+    if (!path) {
+      console.log(`- SKIPPED  no public ${table} photo to probe`);
+      continue;
+    }
+    const res = await fetch(`${config.url}/storage/v1/object/sign/${bucket}/${path}`, {
+      method: "POST",
+      headers: { apikey: config.key, Authorization: `Bearer ${config.key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ expiresIn: 60 })
+    });
+    if (res.ok) {
+      console.log(`✓ public ${table} photo signable  ${res.status}  OK`);
+    } else {
+      console.log(`✗ public ${table} photo  ${res.status}  FAIL — visitors cannot load these photos`);
+      console.log("→ Check the *_photos_public_read policies in docs/schema-land-specialist-photos.sql.");
+      ok = false;
+    }
+  }
+  return ok;
 }
 
 // The probes above can only test the column lists THIS file declares. If those

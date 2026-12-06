@@ -35,7 +35,7 @@ is kept. The ICO can ask to see it.
 | **Purpose** | Let a member publish a career profile to employers, by their own choice |
 | **Lawful basis** | Consent (art. 6(1)(a)) — off by default; turned on and off by the member |
 | **People** | Members who turn it on; anyone who visits the link |
-| **Data published** | As listed in privacy.html section 05. Never on the public profile: email, phone, date of birth, salary, leave, passport/visa numbers, payslips, employment agreements, certificate numbers/issuers/files, CV choices, referees' emails and CoC numbers, medical certificate dates. **Published CV (separate opt-in, since v648; wording 2026-12-07):** may add phone and email (only with Contact details on) and month/year of birth (Date of birth on by default); the publish step states which; referees' emails never; hidden when the profile is off |
+| **Data published** | As listed in privacy.html section 05 (since v652, 2026-12-07, also captioned photos on land-based roles and specialist qualifications; reference letters and qualification files stay private). Never on the public profile: email, phone, date of birth, salary, leave, passport/visa numbers, payslips, employment agreements, certificate numbers/issuers/files, CV choices, referees' emails and CoC numbers, medical certificate dates. **Published CV (separate opt-in, since v648; wording 2026-12-07):** may add phone and email (only with Contact details on) and month/year of birth (Date of birth on by default); the publish step states which; referees' emails never; hidden when the profile is off |
 | **Note** | Public profiles can be indexed by search engines (stated in the privacy policy) |
 | **Retention** | Removed from SEA-V the moment it is turned off or the account is deleted |
 

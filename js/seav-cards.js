@@ -573,6 +573,7 @@
             <span class="public-cv-mini-title">${title}</span>
             ${meta ? `<span class="public-cv-mini-meta">${Seav.escapeHtml(meta)}</span>` : ""}
             ${window.SeavQualities?.tagsHtml(entry.qualities) || ""}
+            ${window.SeavPhotoStrip?.buildPhotoStrip(entry.photos || []) || ""}
           </div>
         </div>
       `;

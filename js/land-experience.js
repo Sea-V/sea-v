@@ -17,6 +17,10 @@
   const LE_FILE_BUCKET =
     window.SeavApiCore?.STORAGE_BUCKETS?.LAND_EXPERIENCE_FILES || "land-experience-files";
   const expandedIds = new Set();
+  // v652: up to 4 captioned photos per role, public (the reference letter
+  // stays private). Shared editor + strip in js/seav-photo-strip.js.
+  const Photos = window.SeavPhotoStrip;
+  let photoEditor = null;
 
   function getEntries() {
     return window.SeavState?.landExperiences || [];
@@ -36,7 +40,17 @@
   async function ensureAttachmentsHydrated() {
     const entries = getEntries();
     if (!entries.length || !window.SeavApiCore?.hydrateItemsFileField) return;
-    await window.SeavApiCore.hydrateItemsFileField(entries, "attachment", LE_FILE_BUCKET);
+    // attachment AND photos (ENTITY_FILE_FIELDS.land_experiences), signed in
+    // one batch and copied back in place, as onboard experience does.
+    const core = window.SeavApiCore;
+    if (core.hydrateArrayFiles) {
+      const hydrated = await core.hydrateArrayFiles(entries, "land_experiences");
+      hydrated.forEach((item, i) => {
+        if (item && entries[i] && item !== entries[i]) Object.assign(entries[i], item);
+      });
+    } else {
+      await core.hydrateItemsFileField(entries, "attachment", LE_FILE_BUCKET);
+    }
     window.SeavState?.syncCache?.();
   }
 
@@ -85,7 +99,13 @@
     const fileUrl = getAttachmentUrl(entry.attachment);
     const hasFile = hasAttachment(entry.attachment);
     const title = [entry.role, entry.employer].filter(Boolean).join(" · ") || "Untitled role";
-    const sub = [dateRangeText(entry), entry.location].filter(Boolean).join(" • ");
+    const photos = Array.isArray(entry.photos) ? entry.photos : [];
+    const sub = [
+      dateRangeText(entry),
+      entry.location,
+      photos.length ? `${photos.length} photo${photos.length === 1 ? "" : "s"}` : ""
+    ].filter(Boolean).join(" • ");
+    const photosHtml = Photos ? Photos.buildPhotoStrip(photos, { bucket: LE_FILE_BUCKET }) : "";
 
     return `
       <article class="sq-compact-card ui-card ui-card-hover${isExpanded ? " is-expanded" : ""}" data-le-id="${Seav.escapeHtml(id)}">
@@ -138,6 +158,7 @@
                 : ""
             }
           </div>
+          ${photosHtml}
           <div class="seav-actions seav-actions--compact">
             ${Seav.seavAction("edit", "Edit", `data-edit-land-id="${Seav.escapeHtml(id)}"`)}
             ${Seav.seavAction("delete", "Delete", `data-del-land-id="${Seav.escapeHtml(id)}"`)}
@@ -216,6 +237,7 @@
     if (fileInput) fileInput.value = "";
     renderAttachmentHint(entry?.attachment || null);
     window.SeavQualities?.mountPicker(document.getElementById("leQualities"), entry?.qualities || []);
+    photoEditor?.load(entry);
     syncCurrent();
   }
 
@@ -236,6 +258,14 @@
     Seav.bindStateRefresh(() => refreshView(), { label: "Land-based experience refresh" });
 
     document.getElementById("le_current")?.addEventListener("change", syncCurrent);
+
+    photoEditor = Photos?.createEditor?.(document.getElementById("lePhotoEditor"), {
+      bucket: LE_FILE_BUCKET,
+      max: 4,
+      labelPlaceholder: "Label, e.g. Behind the bar",
+      captionPlaceholder: "What it shows, e.g. Running a 300-guest wedding (optional)"
+    }) || null;
+    photoEditor?.load(null);
 
     const fileInput = document.getElementById("le_file");
     const fileBtn = document.getElementById("leFileBtn");
@@ -259,6 +289,7 @@
         Seav.notify("error", "Check the dates", "The date you left can't be before the date you started.");
         return;
       }
+      if (photoEditor && !photoEditor.validate()) return;
 
       const existing = formData.id ? getEntries().find((item) => item.id === formData.id) || null : null;
 
@@ -273,6 +304,8 @@
             kind: "Reference letter"
           })) ?? existing?.attachment ?? null;
         if (formData.file && !attachment) return;
+        const photos = photoEditor ? await photoEditor.save(entryId) : existing?.photos || [];
+        if (!photos) return;
 
         const now = new Date().toISOString();
         await SeavAPI.upsertItemById(STORAGE_KEY, {
@@ -286,9 +319,17 @@
           description: formData.description,
           qualities: formData.qualities,
           attachment,
+          photos,
           createdAt: existing?.createdAt || now,
           updatedAt: now
         });
+
+        const removedPhotos = photoEditor?.removedFiles?.() || [];
+        if (removedPhotos.length) {
+          SeavAPI.removeStoredFiles?.(removedPhotos).catch((err) =>
+            console.warn("[SEA-V] Removed photo files not deleted:", err)
+          );
+        }
 
         form.reset();
         document.getElementById("le_edit_id").value = "";

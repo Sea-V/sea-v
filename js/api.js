@@ -189,13 +189,13 @@
     ].join(","),
     specialist_qualifications: [
       "id", "user_id", "category", "title", "issuing_body", "date_obtained", "expiry",
-      "status", "notes", "attachment", "qualities", "created_at", "updated_at"
+      "status", "notes", "attachment", "photos", "qualities", "created_at", "updated_at"
     ].join(","),
     // No "attachment" on purpose: a reference letter from an employer ashore
     // stays private, and anon is not granted it (v572).
     land_experiences: [
       "id", "user_id", "role", "employer", "location", "date_from", "date_to", "is_current",
-      "description", "qualities", "created_at", "updated_at"
+      "description", "qualities", "photos", "created_at", "updated_at"
     ].join(","),
     tenders: [
       "id", "user_id", "name", "vessel_id", "type", "model", "length", "engine", "capacity",

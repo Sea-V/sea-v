@@ -154,7 +154,7 @@ thing most easily broken by an agent that starts editing without looking.
 10px out of line.
 
 ## Current state (2026-09-26)
-- HEAD = **v651**. Jack pushes every commit himself from
+- HEAD = **v651** (v652 written here, uncommitted until Jack commits). Jack pushes every commit himself from
   Cursor — this sandbox cannot push (403), and committing from it leaves stale
   `.git/*.lock` files it has no permission to delete. **Write files here;
   commit in Cursor.**
@@ -1670,6 +1670,18 @@ A two-reviewer deep review of the dashboard (2026-11-06). Fixed here:
 **Public profile panel, same version (Jack's picture):** two columns when open, colours + layout | link name + link, one column at <=760px. Colour swatches are little rectangles.
 **Checklist removed, same version.** Jack: remove it and "really think about it" later. "Your first yacht" and its code are gone from the dashboard and guide; last in git at v622. `profile.crew101` stays, empty on all 15 rows (checked), and test-supabase still probes it; privacy policy and record no longer list it. To rebuild it, start from what it should be for, not the old code.
 **Jack said "do what you think is best" on the rest:** the title tick is deleted. Left as they are: the vessel photo crop, and Senses' builder (Lürssen, Wikidata). COLREGs stays a link under Regulations.
+
+### Shipped 2026-12-07 (v652) — captioned photos on land-based roles and specialist qualifications
+Jack: "Yes, build it" (green crew should be able to show a bar job or a dive course with pictures, as interests already can).
+- **DB, LIVE** (`docs/schema-land-specialist-photos.sql`): `land_experiences.photos` and `specialist_qualifications.photos` (jsonb array, check <= 4, same shape as onboard), anon granted, in `PUBLIC_ARRAY_COLUMNS` + the test drift lists. Storage policies `land_experience_photos_public_read` / `specialist_qualification_photos_public_read`: anon reads a file only if it is in the photos of a public owner's row AND in that owner's folder. `attachment` files (reference letters, qualification files) still private. Smoke test: old columns hash-identical, owner upload + update round trip as the admin (real client), anon signs both new photos, anon refused an existing private specialist file of a public member, 5th photo refused by the check, advisors 23/23. `testPublicCaptionedPhotoReads` added to test-supabase (`--step all` passes).
+- **Bug fixed, same migration: onboard experience photos had NEVER loaded for visitors** (since v536). `onboard_experience_files_public_read` only matched the `attachment` path on 'Signed Off' rows. New `onboard_experience_photos_public_read` (any status, owner public, as the rows since v549). jack-sorrell's Helicopter Operations photos now load as anon.
+- `SeavPhotoStrip.createEditor(mount, { bucket, max })` in js/seav-photo-strip.js: the onboard modal's editor made reusable (label required, caption optional, uploads only on save, `removedFiles()` deleted via `SeavAPI.removeStoredFiles` AFTER the row saves, so removing a photo now deletes its file on these two pages). Styles `.seav-photo-editor*` in css/components/photo-strip.css. **Onboard still has its own copy** (`.oe-photo-*`); moving it onto createEditor is a safe later tidy.
+- Forms: `#lePhotoEditor` / `#sqPhotoEditor` (data-seav-dropzone) under the qualities picker; page rows show the strip and "N photos"; both pages now sign photos via `hydrateArrayFiles`. Specialist "Supporting file" relabelled "Certificate or supporting file (optional, private)".
+- Mappers send `photos` ONLY when the caller carries them, so the guide, document reading and CV upload (which create these records without photos) can never blank them.
+- Public profile: strip under each land role and specialist qualification (shown inline, like interests, not behind Details); both keys added to `PHOTO_RENDERING_KEYS` in public-profile.js.
+- privacy.html section 05: land-based roles (missing from the public list since v572) and photos on roles / quals / interests; never-public list names reference letters and qualification files. Record of processing row 2.
+- Sam Green now has a photo on Bartender (coffee station) and Barista Skills Foundation. Screenshots: `Claude outputs/green-crew-walkthrough/14-`, `15-`, `16-` (16-03 is a harness).
+Checked: lint, test-site, test-supabase, editor on a harness with the real module + stylesheet (limit, labels, remove, save payload, escaping), public profile locally with live anon data. **Not tried: the two real forms signed in** (live site is v651 until pushed) — add/edit/remove a photo on each page once deployed.
 
 ### Shipped 2026-12-07 (v651) — fixes from a green-crew run on the admin account
 Jack: wipe the admin account and test it as a green crew member, saving screenshots of every stage for adverts and manuals. All records and 5 files deleted (login, admin access, username kept); then guide (Not yet path, job ashore) -> dashboard -> specialist qual -> interest -> STCW BST + ENG1 -> profile + photo -> public profile on -> CV generator -> publish -> employer view, every save checked in the DB. Screenshots: `Claude outputs/green-crew-walkthrough/01-...13-` (800px wide, browser pane; files named BEFORE-FIX show the bugs below). **The admin account is now "Sam Green", username `sam-green`, public, with a published CV (fictional +44 7700 phone).** `sam-green` added to `EXAMPLE_PROFILE_USERNAMES` (Example note + noindex).

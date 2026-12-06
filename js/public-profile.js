@@ -383,7 +383,10 @@
       KEYS.VESSELS,
       KEYS.TENDERS,
       KEYS.HOBBIES_INTERESTS,
-      KEYS.ONBOARD_EXPERIENCES
+      KEYS.ONBOARD_EXPERIENCES,
+      // v652: captioned photos on jobs ashore and specialist qualifications.
+      KEYS.LAND_EXPERIENCES,
+      KEYS.SPECIALIST_QUALIFICATIONS
     ]);
 
     async function loadPublicData(ownerUserId, key, profile) {

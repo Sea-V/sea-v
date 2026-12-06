@@ -1156,6 +1156,7 @@
             ${meta ? `<span class="public-cv-mini-meta">${Seav.escapeHtml(meta)}</span>` : ""}
             ${entry.description ? `<p class="pp-interest-desc">${Seav.escapeHtml(entry.description)}</p>` : ""}
             ${window.SeavQualities?.tagsHtml(entry.qualities) || ""}
+            ${window.SeavPhotoStrip?.buildPhotoStrip(entry.photos || []) || ""}
           </div>
         </div>`;
     };

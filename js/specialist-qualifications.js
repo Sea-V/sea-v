@@ -20,6 +20,10 @@
     window.SeavApiCore?.STORAGE_BUCKETS?.SPECIALIST_QUALIFICATION_FILES ||
     "specialist-qualification-files";
   const expandedSqIds = new Set();
+  // v652: up to 4 captioned photos per qualification, public (the supporting
+  // file stays private). Shared editor + strip in js/seav-photo-strip.js.
+  const Photos = window.SeavPhotoStrip;
+  let photoEditor = null;
 
   function getEntries() {
     return window.SeavState?.specialistQualifications || [];
@@ -40,11 +44,17 @@
     const entries = getEntries();
     if (!entries.length || !window.SeavApiCore?.hydrateItemsFileField) return;
 
-    await window.SeavApiCore.hydrateItemsFileField(
-      entries,
-      "attachment",
-      SQ_FILE_BUCKET
-    );
+    // attachment AND photos (ENTITY_FILE_FIELDS.specialist_qualifications),
+    // signed in one batch and copied back in place.
+    const core = window.SeavApiCore;
+    if (core.hydrateArrayFiles) {
+      const hydrated = await core.hydrateArrayFiles(entries, "specialist_qualifications");
+      hydrated.forEach((item, i) => {
+        if (item && entries[i] && item !== entries[i]) Object.assign(entries[i], item);
+      });
+    } else {
+      await core.hydrateItemsFileField(entries, "attachment", SQ_FILE_BUCKET);
+    }
     window.SeavState?.syncCache?.();
   }
 
@@ -99,6 +109,9 @@
     const fileUrl = getAttachmentUrl(entry.attachment);
     const hasFile = hasAttachment(entry.attachment);
     const isExpanded = expandedSqIds.has(entryId);
+    const photos = Array.isArray(entry.photos) ? entry.photos : [];
+    const photoNote = photos.length ? ` • ${photos.length} photo${photos.length === 1 ? "" : "s"}` : "";
+    const photosHtml = Photos ? Photos.buildPhotoStrip(photos, { bucket: SQ_FILE_BUCKET }) : "";
 
     return `
       <article class="sq-compact-card ui-card ui-card-hover ui-accent-lavender${
@@ -114,7 +127,7 @@
           <div class="sq-compact-summary-left">
             <div class="sq-compact-title">${Seav.escapeHtml(entry.title || "Untitled")}</div>
             <div class="sq-compact-sub">
-              ${Seav.escapeHtml(categoryLabel)} • Obtained ${Seav.escapeHtml(obtained)}
+              ${Seav.escapeHtml(categoryLabel)} • Obtained ${Seav.escapeHtml(obtained)}${Seav.escapeHtml(photoNote)}
             </div>
             ${window.SeavQualities?.tagsHtml(entry.qualities) || ""}
           </div>
@@ -173,6 +186,7 @@
                 : ""
             }
           </div>
+          ${photosHtml}
 
           <div class="seav-actions seav-actions--compact">
             ${Seav.seavAction(
@@ -270,6 +284,7 @@
     if (fileInput) fileInput.value = "";
     renderAttachmentHint(entry?.attachment || null);
     window.SeavQualities?.mountPicker(document.getElementById("sqQualities"), entry?.qualities || []);
+    photoEditor?.load(entry);
   }
 
   async function buildAttachment(file, existing, entryId) {
@@ -305,6 +320,14 @@
 
     Seav.bindStateRefresh(runRefresh, { label: "Specialist qualifications refresh" });
 
+    photoEditor = Photos?.createEditor?.(document.getElementById("sqPhotoEditor"), {
+      bucket: SQ_FILE_BUCKET,
+      max: 4,
+      labelPlaceholder: "Label, e.g. Training dive",
+      captionPlaceholder: "What it shows, e.g. Leading a reef dive in Dahab (optional)"
+    }) || null;
+    photoEditor?.load(null);
+
     const sqFileInput = document.getElementById("sq_file");
     const sqFileBtn = document.getElementById("sqFileBtn");
     if (sqFileBtn && sqFileInput) {
@@ -335,6 +358,7 @@
         const existing = formData.id
           ? getEntries().find((item) => item.id === formData.id) || null
           : null;
+        if (photoEditor && !photoEditor.validate()) return;
 
         await Seav.withSaving(async () => {
         const entryId = formData.id || createId("specialist");
@@ -344,6 +368,8 @@
           entryId
         );
         if (formData.file && !attachment) return;
+        const photos = photoEditor ? await photoEditor.save(entryId) : existing?.photos || [];
+        if (!photos) return;
 
         const now = new Date().toISOString();
 
@@ -357,9 +383,17 @@
           notes: formData.notes,
           qualities: formData.qualities,
           attachment,
+          photos,
           createdAt: existing?.createdAt || now,
           updatedAt: now
         });
+
+        const removedPhotos = photoEditor?.removedFiles?.() || [];
+        if (removedPhotos.length) {
+          SeavAPI.removeStoredFiles?.(removedPhotos).catch((err) =>
+            console.warn("[SEA-V] Removed photo files not deleted:", err)
+          );
+        }
 
         form.reset();
         document.getElementById("sq_edit_id").value = "";

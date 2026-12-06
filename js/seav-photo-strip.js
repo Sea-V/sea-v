@@ -5,7 +5,9 @@
 // photo large with its caption. Built for onboard experience (v536, per
 // Jack: one full-width photo "takes the entire row up", and employers need
 // to see what they are looking at). Land-based experience is meant to use
-// the same strip, so nothing here is onboard-specific.
+// the same strip, so nothing here is onboard-specific. Since v652 the strip
+// and the editor (createEditor) also serve land-based roles and specialist
+// qualifications.
 //
 // Photo shape (stored-file metadata + two text keys, see
 // docs/schema-onboard-experiences-photos.sql):
@@ -158,10 +160,190 @@
     openFromThumb(thumb);
   });
 
+  /* ---------- shared photo editor (v652) ----------
+     The onboard experience modal's editor (js/onboard-experience.js), made
+     reusable for land-based roles and specialist qualifications. Onboard
+     keeps its own copy for now; the behaviour is the same:
+       - up to `max` photos, a label required on each, a caption optional;
+       - nothing uploads until save(), so cancelling leaves storage alone;
+       - picked files show a thumbnail straight away.
+     Usage: const ed = createEditor(mountEl, { bucket, max });
+            ed.load(entry) on open; if (!ed.validate()) return; on submit;
+            const photos = await ed.save(entityId); null = an upload failed.
+     The mount element should carry data-seav-dropzone so a drag-and-drop
+     lands in the file input (js/seav-upload.js). */
+  let editorSeq = 0;
+
+  function createEditor(mount, options = {}) {
+    if (!mount) return null;
+    const max = options.max || 4;
+    const bucket = options.bucket || null;
+    const labelMax = options.labelMax || 40;
+    const captionMax = options.captionMax || 80;
+    const labelPlaceholder = options.labelPlaceholder || "Label, e.g. On the job";
+    const captionPlaceholder =
+      options.captionPlaceholder || "What it shows (optional)";
+    const uid = `seavPe${(editorSeq += 1)}`;
+    let photos = [];
+    let removed = [];
+    let keySeq = 0;
+
+    mount.classList.add("seav-photo-editor");
+    mount.innerHTML = `
+      <div class="seav-photo-editor-head">
+        <strong class="seav-photo-editor-title">${esc(options.title || "Photos (optional, public)")}</strong>
+        <small class="seav-photo-editor-count" data-pe-count>0 / ${max}</small>
+      </div>
+      <div class="seav-photo-editor-rows" data-pe-rows></div>
+      <div class="profile-photo-actions">
+        <button type="button" class="btn-ghost2" data-pe-add>Add photos</button>
+        <input type="file" id="${uid}" accept="image/*" multiple hidden aria-label="Add photos" />
+        <small class="profile-photo-hint muted">${esc(options.hint || `Up to ${max}. Give each a short label, and a line on what an employer is looking at.`)}</small>
+      </div>
+    `;
+    const rows = mount.querySelector("[data-pe-rows]");
+    const count = mount.querySelector("[data-pe-count]");
+    const addBtn = mount.querySelector("[data-pe-add]");
+    const input = mount.querySelector(`#${uid}`);
+
+    function release() {
+      photos.forEach((photo) => {
+        if (photo.previewUrl) URL.revokeObjectURL(photo.previewUrl);
+      });
+    }
+
+    function render() {
+      count.textContent = `${photos.length} / ${max}`;
+      addBtn.disabled = photos.length >= max;
+      rows.innerHTML = photos
+        .map((photo) => {
+          const src = photo.previewUrl || (photo.stored ? photoUrl(photo.stored, bucket) : "");
+          const key = esc(photo.key);
+          return `
+            <div class="seav-photo-editor-row" data-pe-key="${key}">
+              <span class="seav-photo-editor-thumb">${src ? `<img src="${esc(src)}" alt="" />` : ""}</span>
+              <div class="seav-photo-editor-fields">
+                <input type="text" data-pe-field="label" maxlength="${labelMax}"
+                  value="${esc(photo.label)}" aria-label="Photo label" placeholder="${esc(labelPlaceholder)}" />
+                <input type="text" data-pe-field="caption" maxlength="${captionMax}"
+                  value="${esc(photo.caption)}" aria-label="Photo description (optional)" placeholder="${esc(captionPlaceholder)}" />
+              </div>
+              <button type="button" class="seav-photo-editor-remove" data-pe-remove="${key}" aria-label="Remove photo">&times;</button>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function addFiles(fileList) {
+      const files = Array.from(fileList || []).filter(
+        (file) => String(file.type || "").startsWith("image/") || window.SeavUpload?.isHeicFile?.(file)
+      );
+      const room = max - photos.length;
+      if (files.length > room) {
+        window.Seav.notify("error", "Photo limit reached", `You can add up to ${max} photos.`);
+      }
+      for (const file of files.slice(0, Math.max(room, 0))) {
+        const previewUrl =
+          (await window.SeavUpload?.buildPreviewUrl?.(file)) || URL.createObjectURL(file);
+        photos.push({ key: `p${(keySeq += 1)}`, file, previewUrl, label: "", caption: "" });
+      }
+      render();
+      const firstBlank = photos.find((photo) => !photo.label.trim());
+      if (firstBlank) {
+        rows.querySelector(`[data-pe-key="${firstBlank.key}"] [data-pe-field="label"]`)?.focus();
+      }
+    }
+
+    addBtn.addEventListener("click", () => input.click());
+    input.addEventListener("change", async () => {
+      await addFiles(input.files);
+      input.value = "";
+    });
+    // Typing updates the working copy without a re-render, so the caret
+    // stays put.
+    rows.addEventListener("input", (e) => {
+      const field = e.target.getAttribute("data-pe-field");
+      const key = e.target.closest("[data-pe-key]")?.getAttribute("data-pe-key");
+      const photo = photos.find((item) => item.key === key);
+      if (photo && field) {
+        photo[field] = e.target.value;
+        e.target.classList.remove("is-invalid");
+      }
+    });
+    rows.addEventListener("click", (e) => {
+      const key = e.target.closest("[data-pe-remove]")?.getAttribute("data-pe-remove");
+      if (!key) return;
+      const photo = photos.find((item) => item.key === key);
+      if (photo?.previewUrl) URL.revokeObjectURL(photo.previewUrl);
+      if (photo?.stored?.path) removed.push({ ...photo.stored, bucket: photo.stored.bucket || bucket });
+      photos = photos.filter((item) => item.key !== key);
+      render();
+    });
+
+    return {
+      load(entry) {
+        release();
+        removed = [];
+        const saved = Array.isArray(entry?.photos) ? entry.photos : [];
+        photos = saved.slice(0, max).map((photo) => ({
+          key: `p${(keySeq += 1)}`,
+          stored: photo,
+          label: String(photo.label || ""),
+          caption: String(photo.caption || "")
+        }));
+        render();
+      },
+      // Every photo needs a label: it is what an employer reads first.
+      validate() {
+        const unlabelled = photos.find((photo) => !photo.label.trim());
+        if (!unlabelled) return true;
+        const field = rows.querySelector(`[data-pe-key="${unlabelled.key}"] [data-pe-field="label"]`);
+        field?.classList.add("is-invalid");
+        field?.focus();
+        window.Seav.notify("error", "Label your photos", "Give each photo a short label before saving.");
+        return false;
+      },
+      // Uploads new files and returns the photos array to store, or null if
+      // an upload failed (uploadToStorage has already said why).
+      async save(entityId) {
+        const result = [];
+        for (const photo of photos) {
+          const text = { label: photo.label.trim(), caption: photo.caption.trim() };
+          if (photo.stored) {
+            result.push({ ...photo.stored, ...text });
+            continue;
+          }
+          const uploaded = await window.SeavUpload?.uploadToStorage({
+            bucket,
+            entityId,
+            file: photo.file,
+            existingMeta: null,
+            kind: "Photo",
+            maxBytes: window.SeavUpload?.PHOTO_MAX_BYTES,
+            resizeImage: true
+          });
+          if (!uploaded) return null;
+          const hydrated = window.SeavApiCore?.hydrateFileMeta
+            ? await window.SeavApiCore.hydrateFileMeta(uploaded, bucket)
+            : null;
+          result.push({ ...(hydrated || uploaded), ...text });
+        }
+        return result;
+      },
+      // Saved photos removed in this edit. Delete their files only AFTER
+      // the record saves (SeavAPI.removeStoredFiles), so a failed save never
+      // leaves the record pointing at deleted files.
+      removedFiles: () => removed.slice(),
+      count: () => photos.length
+    };
+  }
+
   window.SeavPhotoStrip = {
     getEntryPhotos,
     getEntryDocument,
     buildPhotoStrip,
-    isImageFile
+    isImageFile,
+    createEditor
   };
 })();
